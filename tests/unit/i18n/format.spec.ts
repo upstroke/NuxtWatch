@@ -9,10 +9,11 @@ afterEach(() => {
 });
 
 describe('formatDate', () => {
-  // Statement coverage: calendar dates follow the locale's medium date style.
+  // Statement coverage: calendar dates are numeric with two-digit day and month and a four-digit year.
   it('formats a calendar date per locale', () => {
     expect(formatDate('2016-11-10', 'de-DE')).toBe('10.11.2016');
-    expect(formatDate('2016-11-10', 'en-US')).toBe('Nov 10, 2016');
+    expect(formatDate('2021-09-05', 'de-DE')).toBe('05.09.2021');
+    expect(formatDate('2021-09-05', 'en-US')).toBe('09/05/2021');
   });
 
   // Branch coverage: a date without time zone keeps its day west of UTC.

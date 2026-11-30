@@ -30,8 +30,9 @@ export function messagePlaceholders(template: string): string[] {
 export const missingValue = '—';
 
 /**
- * Formats a calendar date such as `2016-11-10` for a locale (`10.11.2016`, `Nov 10, 2016`).
- * TMDb dates have no time zone; formatting in UTC keeps the same day in every time zone.
+ * Formats a calendar date such as `2016-11-10` numerically with a four-digit year (`10.11.2016`,
+ * `11/10/2016`), so dates stay short and equally wide in cards and tables. TMDb dates have no time
+ * zone; formatting in UTC keeps the same day in every time zone.
  *
  * @returns The formatted date, or `missingValue` when the date is absent or invalid.
  */
@@ -42,7 +43,12 @@ export function formatDate(isoDate: string | null | undefined, locale: string): 
   const date = new Date(Date.UTC(year, month - 1, day));
   // Date.UTC rolls impossible days over (2021-02-30 → 2 March); reject them instead.
   if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return missingValue;
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC',
+  }).format(date);
 }
 
 /**
