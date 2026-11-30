@@ -19,7 +19,7 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - Texts come from `src/lib/i18n/messages.json` (server and browser) and `scripts/i18n/cli.json` (terminal client), each with `en-US` and `de-DE`. `POST /api/search` accepts an optional `locale`; otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` applies. The locale is sent to TMDb as `language`.
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
-The search-foundation task is in progress: see the [task file](docs/tasks/search-foundation/README.md). Latest verification log: [locale and message catalogs](docs/verification/2026-11-30-locale-catalogs.md); the last completed slice: [title slice](docs/verification/2026-11-22-title-slice.md).
+The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [locale and message catalogs](docs/verification/2026-11-30-locale-catalogs.md); all logs are in [docs/verification](docs/verification/).
 
 ## Known issues
 
@@ -32,8 +32,8 @@ The search-foundation task is in progress: see the [task file](docs/tasks/search
 
 ## Next steps
 
-- Finish the search-foundation task: F8 (completion). See the [task file](docs/tasks/search-foundation/README.md).
-- Keyword resolution experiment, Phase A: resolver only, no result search. See the [keyword resolution concept](docs/keyword-resolution-concept.md); all tasks are open.
+- Descriptive search with Discover and genre (movie or TV, optional year), as the next path in its own branch. See [descriptive search](docs/search-architecture-concept.md#descriptive-search-planned) in the search concept.
+- Keyword resolution experiment, Phase A, on top of the genre path: resolver only, no result search. See the [keyword resolution concept](docs/keyword-resolution-concept.md); all tasks are open.
 - Open architecture points: see the end of the [search concept](docs/search-architecture-concept.md).
 - Web interface with Nuxt UI: not scheduled yet. Design references from the NextWatch spike are below.
 

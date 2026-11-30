@@ -52,6 +52,12 @@ scripts/i18n/cli.json            # Terminal client texts, all locales
 
 This covers the search area, not the complete project tree. Additional TMDb transport/mapping modules and runtime/provider/card contracts remain separate.
 
+## Model Generation
+
+`server/services/search/llm.ts` sends the composed parser instructions as the system message and the user data (current criteria, user text, clarification context) as the user message. Generation uses temperature 0, a 60 s timeout, at most 256 output tokens and no retries. `NUXT_LLM_REASONING` sets the reasoning effort; empty sends no reasoning option. Local reasoning models need `none`, otherwise they spend the output budget on reasoning and return no proposal.
+
+A Markdown code fence that encloses the whole answer is removed; the rest is parsed as JSON and validated against the proposal schema. Empty, non-JSON or schema-invalid output is a processing failure (502). Structured output (the proposal schema as response format) is not used: it changes model behavior and is adopted only after the parser evaluation shows no regression.
+
 ## Criteria and Paths
 
 The shared criteria object describes the user's intent, not the endpoint. Currently supported: title, media type, and an optional single year. Confirmed criteria are preserved unless explicitly changed. The parser instructions state this rule; their modules and the reasons for each rule are described in the [parser README](../src/lib/parser/README.md). Model compliance is measured with the parser evaluation, not assumed.
@@ -149,15 +155,16 @@ No silent fallback to another language: an unknown request locale is rejected wi
 
 ## Verification
 
-The title slice was completed and verified on 22 November 2026 at `d6e071c`. Evidence, live audit cases and their limits are recorded in the [verification log](verification/2026-11-22-title-slice.md). Record evidence for later changes as a new log in `docs/verification/`.
+Time-bound evidence for each slice (checks, live audits, parser evaluations and their limits) is recorded as a log in [`docs/verification/`](verification/). The README links the latest log. Record evidence for later changes as a new log.
 
 ## Open Architecture and Security Boundaries
 
 1. The concrete matrix path identifier is not passed through to execution. When extending the system, assess unambiguous propagation of the path decision.
 2. The media question remains a generic fallback after handling a missing title or a matching path. New criteria require appropriate clarification or a justified rejection rather than unchecked reuse.
 3. General partial acceptance during LLM clarification is not fully implemented. Independent criteria and coupled changes require a separate domain decision.
-4. Prompt-injection resistance has not been specifically accepted. Schema-valid does not mean faithful to the request; model responses remain untrusted. Agree on deterministic boundary tests and adversarial model tests separately. Security rules are not a passed security audit.
+4. Structured output is not used; the model answer is parsed from free text. Truncated or malformed output fails with 502 without retry. Measure structured output with the parser evaluation before adopting it.
+5. Prompt-injection resistance has not been specifically accepted. Schema-valid does not mean faithful to the request; model responses remain untrusted. Agree on deterministic boundary tests and adversarial model tests separately. Security rules are not a passed security audit.
 
 Not fully demonstrated: sustained LLM semantic reliability, instrumented live provider-call counts, guaranteed internal execute overlap, deliberately delayed TMDb responses, controlled real provider/person-count failures, browser cookie races, session expiry/capacity limits, and multi-instance/restart behavior. Controlled service failures/retries do not replace real failure simulations.
 
-This is not evidence of production readiness. Commission further search paths, the web wizard, optional result refinement, full i18n, and operational/security work separately. The next agreed path is Discover with genre, followed by keyword resolution on top of that path.
+This is not evidence of production readiness. Commission further search paths, the web wizard with a language switcher (message catalogs and the request locale exist), optional result refinement, the LLM API key (README TODO), and operational/security work separately. The next agreed path is Discover with genre, followed by keyword resolution on top of that path.
