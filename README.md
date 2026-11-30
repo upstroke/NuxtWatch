@@ -19,7 +19,7 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - Texts come from `src/lib/i18n/messages.json` (server and browser) and `scripts/i18n/cli.json` (terminal client), each with `en-US` and `de-DE`. `POST /api/search` accepts an optional `locale`; otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` applies. The locale is sent to TMDb as `language`.
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
-The search-foundation task is in progress: see the [task file](docs/tasks/search-foundation/README.md). Latest verification log: [unsupported reason codes](docs/verification/2026-11-26-unsupported-reason-codes.md); the last completed slice: [title slice](docs/verification/2026-11-22-title-slice.md).
+The search-foundation task is in progress: see the [task file](docs/tasks/search-foundation/README.md). Latest verification log: [locale and message catalogs](docs/verification/2026-11-30-locale-catalogs.md); the last completed slice: [title slice](docs/verification/2026-11-22-title-slice.md).
 
 ## Known issues
 
