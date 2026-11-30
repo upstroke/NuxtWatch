@@ -8,15 +8,12 @@
 
 ## Checks run by the user
 
-| Check                  | Result                                       | Date and time    |
-| ---------------------- | -------------------------------------------- | ---------------- |
-| `pnpm test`            | covered by `pnpm test:coverage`              | 30 November 2026 |
-| `pnpm lint`            | passed                                       | 30 November 2026 |
-| `pnpm typecheck`       | passed                                       | 30 November 2026 |
-| `pnpm typecheck:tests` | passed                                       | 30 November 2026 |
-| `pnpm test:coverage`   | passed; no test count or percentage supplied | 30 November 2026 |
-
-Reported by the user after the live checks; time and commit of the runs were not stated.
+| Check                | Result | Date and time |
+| -------------------- | ------ | ------------- |
+| `pnpm test`          | none   |               |
+| `pnpm lint`          | none   |               |
+| `pnpm typecheck`     | none   |               |
+| `pnpm test:coverage` | none   |               |
 
 The user started `nuxt dev` and LM Studio for the live checks below.
 
