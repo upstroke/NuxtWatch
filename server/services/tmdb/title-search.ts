@@ -71,7 +71,7 @@ export async function searchTitles(
 
   if (path === '/search/multi' && totalResults !== null) {
     try {
-      // The same query and adult setting; both calls use the default first page/language.
+      // The same query and adult setting; both calls use the first page and the client language.
       const personCount = TmdbSearchCountSchema.safeParse(
         await http.get('/search/person', { ...query }),
       );

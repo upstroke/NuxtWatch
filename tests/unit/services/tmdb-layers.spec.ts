@@ -16,9 +16,21 @@ describe('TMDb layer boundaries', () => {
   it('leaves schema validation to the service rather than HTTP transport', async () => {
     const malformed = { arbitrary: true };
     const request = vi.fn().mockResolvedValue(malformed);
-    await expect(createTmdbHttpClient(config, request).getWeeklyTrending()).resolves.toBe(
+    await expect(createTmdbHttpClient(config, request, 'en-US').getWeeklyTrending()).resolves.toBe(
       malformed,
     );
+  });
+
+  // Branch coverage: the client language is sent with every request and overrides a caller value.
+  it('sends the client language as TMDb language on every request', async () => {
+    const request = vi.fn().mockResolvedValue({});
+    const http = createTmdbHttpClient(config, request, 'de-DE');
+    await http.get('/search/movie', { query: 'Synthetic Film', language: 'en-US' });
+    await http.getWeeklyTrending();
+    expect(request.mock.calls.map((call) => call[1].query)).toEqual([
+      { query: 'Synthetic Film', language: 'de-DE' },
+      { language: 'de-DE' },
+    ]);
   });
 
   // Statement coverage: maps validated movie and TV fields without mutating input

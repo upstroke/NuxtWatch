@@ -12,7 +12,7 @@ Collect concrete NuxtWatch searches and observed TMDb responses here. Keep one e
 
 `GET https://api.themoviedb.org/3/search/multi?query=The%20Matrix&include_adult=true`
 
-Map `title` to `query`. Always request `include_adult=true` and do not exclude movie or TV hits based on `adult`. The default app locale is `en`: omit `language` for `en`, and explicitly map other supported locales (for example, `de` to `de-DE`). Omit `page` on the initial call; request subsequent pages on demand. These are execution options, not fields in the search object.
+Map `title` to `query`. Always request `include_adult=true` and do not exclude movie or TV hits based on `adult`. Send the request locale (for example `en-US` or `de-DE`) unchanged as `language`, including for English. Omit `page` on the initial call; request subsequent pages on demand. These are execution options, not fields in the search object.
 
 ### Observed results
 

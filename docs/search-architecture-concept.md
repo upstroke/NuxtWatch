@@ -29,18 +29,25 @@ server/
 │   │   ├── flow.ts                # Criteria, currency checks, questions, reservations
 │   │   ├── matrix.ts              # Capabilities and blockers
 │   │   ├── llm.ts                 # Transport, interpretation, proposal validation
-│   │   └── texts.ts               # Application, HTTP, and session texts
+│   │   └── texts.ts               # English HTTP and session status messages
 │   └── tmdb/
 │       ├── title-search.ts        # Title parameters, cards, and totals
 │       └── errors.ts              # Error codes, statuses, stable English texts
-└── utils/search-session.ts       # Cookie, process-local storage, lifetime
+├── utils/search-session.ts       # Cookie, process-local storage, lifetime
+└── utils/locale.ts               # Validated default locale
 src/lib/
+├── i18n/
+│   ├── messages.json             # Application texts for server and browser, all locales
+│   ├── locale.ts                 # Supported locales and catalog lookup
+│   └── format.ts                 # {name} placeholders
+├── schemas/locale.ts             # Locale validation
 ├── schemas/search.ts             # Criteria, proposals, questions, actions, responses
 └── parser/
     ├── README.md                 # Reasons for each instruction rule
     ├── instructions.ts           # Base and title modules, composition
     └── clarification-instructions.ts
-scripts/search.mjs               # HTTP terminal client, local presentation catalog
+scripts/search.mjs               # HTTP terminal client
+scripts/i18n/cli.json            # Terminal client texts, all locales
 ```
 
 This covers the search area, not the complete project tree. Additional TMDb transport/mapping modules and runtime/provider/card contracts remain separate.
@@ -107,26 +114,27 @@ Optional result refinement is separate from mandatory clarification before execu
 
 ## Texts and Interfaces
 
-`searchTexts` provides application, HTTP, and session texts, including one text per unsupported reason code. Every decision or question that carries a `message` names its `source`: `application` for catalog text, `llm` for a model question. Model text appears only in `needs_clarification`; unsupported requests always show catalog text, and the CLI prints them as `Hinweis (application)`. The flow binds the media question as the required `message` field; HTTP validates it and the CLI displays it. The same bound text is used in the free-text context alongside the original request, confirmed criteria, request-specific answers, and current question. Do not maintain general chat history speculatively; do not derive options from model prose.
+`src/lib/i18n/messages.json` provides the application texts in every locale, including the title and media questions and one text per unsupported reason code; the flow takes them from the catalog of the request locale. `searchTexts` keeps the technical HTTP and session status messages, which are English in every locale. Every decision or question that carries a `message` names its `source`: `application` for catalog text, `llm` for a model question. Model text appears only in `needs_clarification`; unsupported requests always show catalog text, and the CLI prints them as a notice with the source. The flow binds the media question as the required `message` field; HTTP validates it and the CLI displays it. The same bound text is used in the free-text context alongside the original request, confirmed criteria, request-specific answers, and current question. Do not maintain general chat history speculatively; do not derive options from model prose.
 
-Terminal-only help, labels, and templates remain in `terminalTexts`. Ordinary text is a submit when no question is open; otherwise, it is a bound answer. `/submit TEXT`, `/select NUMBER`, `/execute`, `/reset`, and `/exit` are explicit commands; `/select` clarifies media and does not select results. A compact table shows title, type, date, and ID; page counts and total counts are separate.
+Terminal-only help, labels, and templates are in `scripts/i18n/cli.json`. Ordinary text is a submit when no question is open; otherwise, it is a bound answer. `/submit TEXT`, `/select NUMBER`, `/execute`, `/reset`, and `/exit` are explicit commands; `/select` clarifies media and does not select results. A compact table shows title, type, date, and ID; page counts and total counts are separate.
 
 ```sh
 node scripts/search.mjs
-node scripts/search.mjs http://localhost:3001
+node scripts/search.mjs http://localhost:3001 --locale de-DE
+node --env-file=.env scripts/search.mjs
 ```
 
 Nuxt, a model server, and local configuration are required. No provider credentials in the terminal client. TMDb error texts are grouped under three stable English keys in `server/services/tmdb/errors.ts`. Language rules are described under [Language and Locale](#language-and-locale). There is no web interface or wizard yet.
 
 ## Language and Locale
 
-The configured locale (`NUXT_PUBLIC_DEFAULT_LOCALE`, default `en`) selects the language of application texts and of TMDb result data. Language is not the provider region.
+The locale selects the language of application texts and of TMDb result data. A request may name it (`locale` on every `POST /api/search` action, later set by a language switcher); otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` (default `en-US`) applies. Locale codes are TMDb `language` values (`en-US`, `de-DE`) and are sent unchanged with every TMDb request of the search, trending and detail routes; trending and detail routes use the default locale. Language is not the provider region.
 
 | Value                                                          | Language                                                                                                                    |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Application texts (`searchTexts`, terminal texts)              | Configured locale                                                                                                           |
+| Application texts (`messages.json`, `cli.json`)                | Request locale, else default locale                                                                                         |
 | Domain values (`movie`, `tv`, genre identifiers, `questionId`) | Language-independent                                                                                                        |
-| TMDb result data (titles, overviews, genre names)              | Locale mapped to the TMDb `language` parameter (`en` → `en-US`)                                                             |
+| TMDb result data (titles, overviews, genre names)              | Locale sent as the TMDb `language` parameter                                                                                |
 | TMDb keyword names                                             | English only; TMDb does not translate them                                                                                  |
 | `keywordQuery` (internal lookup term)                          | Always English, regardless of locale and input language                                                                     |
 | User input                                                     | Any language; interpreted regardless of locale                                                                              |
@@ -135,7 +143,9 @@ The configured locale (`NUXT_PUBLIC_DEFAULT_LOCALE`, default `en`) selects the l
 
 The application evaluates and supplies the reason, affected criteria and parameters; the text catalog supplies the wording. Interfaces do not invent domain questions. Options are never extracted from model prose.
 
-There is one catalog in the configured default language. When further languages are added, every configured language provides the same keys and placeholders; a missing language file or key is an error that no fallback hides. A structural check covers keys and placeholders, not translation quality.
+There are two message files, each holding all locales: `src/lib/i18n/messages.json` for server and browser texts, `scripts/i18n/cli.json` for the terminal client. The supported locales are the keys of `messages.json`; both files offer the same locales. Each locale has a `languageShortCode` for a language switcher and the same text groups, keys and `{name}` placeholders; `formatMessage` rejects a missing value. A `fallbacks` group holds display texts for missing data (for example a missing date), not texts of another language.
+
+No silent fallback to another language: an unknown request locale is rejected with 400, an invalid default locale is a configuration error (503), and a missing key is caught by the structural test and by type checking. Language negotiation from browser settings, once added, may fall back to the default locale because it is not an explicit choice. The structural test covers keys and placeholders, not translation quality.
 
 ## Verification
 

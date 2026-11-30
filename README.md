@@ -16,6 +16,7 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - Parser instructions 3.0.0 are composed from a base module, a title module and a clarification module; each rule is explained in the [parser README](src/lib/parser/README.md).
 - Model generation uses temperature 0, a 60 s timeout and 256 output tokens; `NUXT_LLM_REASONING` optionally sets the reasoning effort. A Markdown code fence around the whole answer is removed before parsing.
 - Unsupported requests return a reason code (`year_range`, `people`, `unsupported_criterion`, `other`); the application shows the matching catalog text. Every decision or question with a message names its source (`application` or `llm`).
+- Texts come from `src/lib/i18n/messages.json` (server and browser) and `scripts/i18n/cli.json` (terminal client), each with `en-US` and `de-DE`. `POST /api/search` accepts an optional `locale`; otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` applies. The locale is sent to TMDb as `language`.
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
 The search-foundation task is in progress: see the [task file](docs/tasks/search-foundation/README.md). Latest verification log: [unsupported reason codes](docs/verification/2026-11-26-unsupported-reason-codes.md); the last completed slice: [title slice](docs/verification/2026-11-22-title-slice.md).
@@ -23,7 +24,6 @@ The search-foundation task is in progress: see the [task file](docs/tasks/search
 ## Known issues
 
 - `NUXT_LLM_API_KEY` is not read: it is missing from `runtimeConfig.llm`, the runtime schema and the LLM client. Only model servers without authentication work.
-- `NUXT_APP_DEFAULT_LOCALE` is not read by the application. Title search sends no `language` parameter (TMDb default), the trending request uses a fixed `de-DE`, and the catalog texts for unsupported requests are German.
 - The model answer is parsed with `JSON.parse` on free text. Output truncated by the 256-token limit or otherwise malformed causes a 502; there is no structured output mode and no retry.
 - With reasoning enabled, local reasoning models (for example Gemma 4 in LM Studio) can spend all 256 output tokens on reasoning and return no proposal. Set `NUXT_LLM_REASONING=none` and switch reasoning off in the model server.
 - The choice between `unsupported_criterion` and `other` is not stable: a request about a streaming service returned `other`, although the definition assigns it to `unsupported_criterion`.
@@ -32,7 +32,7 @@ The search-foundation task is in progress: see the [task file](docs/tasks/search
 
 ## Next steps
 
-- Finish the search-foundation task: F5 (LLM API key), F6 (locale for TMDb `language` and English default texts), F8 (completion). See the [task file](docs/tasks/search-foundation/README.md).
+- Finish the search-foundation task: F5 (LLM API key), F8 (completion). See the [task file](docs/tasks/search-foundation/README.md).
 - Keyword resolution experiment, Phase A: resolver only, no result search. See the [keyword resolution concept](docs/keyword-resolution-concept.md); all tasks are open.
 - Open architecture points: see the end of the [search concept](docs/search-architecture-concept.md).
 - Web interface with Nuxt UI: not scheduled yet. Design references from the NextWatch spike are below.
@@ -80,7 +80,7 @@ Node tools in `scripts/` (run with `node`, not through `pnpm`):
 
 | Script                    | Purpose                                                                                                                                                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/search.mjs`      | Interactive terminal client for `POST /api/search`. Takes the server URL as argument (default `http://localhost:3000`); commands are listed at start.                                                                                       |
+| `scripts/search.mjs`      | Interactive terminal client for `POST /api/search`. Takes the server URL as argument (default `http://localhost:3000`) and `--locale` (else `NUXT_PUBLIC_DEFAULT_LOCALE`, else `en-US`); commands are listed at start.                      |
 | `scripts/parser-eval.mjs` | Live parser evaluation: sends the synthetic cases in `tests/fixtures/parser-eval-cases.json` to the configured model and reports PASSED, FAILED or BLOCKED. Options `--repeat N`, `--report FILE`, `--cases FILE`. Not part of `pnpm test`. |
 
 ```bash

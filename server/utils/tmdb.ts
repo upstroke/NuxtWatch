@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3';
+import type { Locale } from '@lib/i18n/locale';
 import { TmdbRuntimeConfigSchema } from '@lib/schemas/runtime-config';
 import { createTmdbHttpClient } from '@server/services/tmdb/http';
 import type { TmdbConfig, TmdbRequest } from '@server/services/tmdb/http';
@@ -18,8 +19,13 @@ export function getTmdbConfig(event: H3Event): TmdbConfig {
  *
  * @param config - The validated TMDb runtime configuration.
  * @param request - The HTTP request adapter used for upstream requests.
+ * @param language - Locale code sent as TMDb `language`.
  * @returns The mapped weekly trending media response.
  */
-export async function fetchWeeklyTrending(config: TmdbConfig, request: TmdbRequest) {
-  return createTrendingService(createTmdbHttpClient(config, request)).getWeeklyTrending();
+export async function fetchWeeklyTrending(
+  config: TmdbConfig,
+  request: TmdbRequest,
+  language: Locale,
+) {
+  return createTrendingService(createTmdbHttpClient(config, request, language)).getWeeklyTrending();
 }

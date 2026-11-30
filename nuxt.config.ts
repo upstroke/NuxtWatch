@@ -12,6 +12,9 @@ export default defineNuxtConfig({
     '@test-mocks': fileURLToPath(new URL('./tests/mocks', import.meta.url)),
   },
   runtimeConfig: {
+    public: {
+      defaultLocale: 'en-US', // NUXT_PUBLIC_DEFAULT_LOCALE from .env file; a locale code from src/lib/i18n/messages.json
+    },
     tmdb: {
       apiReadAccessToken: '', // NUXT_TMDB_API_READ_ACCESS_TOKEN from .env file
       baseUrl: '', // NUXT_TMDB_BASE_URL from .env file

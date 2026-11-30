@@ -8,7 +8,8 @@ Branch `refactor/search-foundation`. Prepares shared search for descriptive crit
 - Parser instructions are split into a base module and criterion modules (title now; genre and keyword later), composed by the application.
 - The title spelling-correction rule is removed; TMDb title search is fuzzy and the rule required catalog knowledge the instructions forbid.
 - Real-model evaluation is a scripted live audit with synthetic cases; results go into the verification log, not into `pnpm test`.
-- Locale: `NUXT_PUBLIC_DEFAULT_LOCALE` (default `en`) replaces `NUXT_APP_DEFAULT_LOCALE`. Application texts use the locale; model clarification messages use the user's language.
+- Locale: `NUXT_PUBLIC_DEFAULT_LOCALE` (default `en-US`) is the default locale; a request may name its own locale (later set by a language switcher). Locale codes are TMDb `language` values and are sent unchanged. Application texts use the locale; model clarification messages use the user's language.
+- Texts: one message file for server and browser (`src/lib/i18n/messages.json`) and one for the terminal client (`scripts/i18n/cli.json`), each holding all locales with identical keys. No silent fallback to another language: an unknown request locale is rejected, an invalid default locale is a configuration error, missing keys are caught by a structural test. A `fallbacks` group holds display texts for missing data. Technical HTTP status messages stay English and outside the catalog.
 - `unsupported` returns a reason code instead of free text. Codes: `year_range`, `people`, `unsupported_criterion`, `other`. The application renders the text from the catalog; `other` shows a generic text.
 - `NUXT_LLM_API_KEY` is read and sent when set.
 
@@ -50,11 +51,18 @@ Add `NUXT_LLM_API_KEY` to `runtimeConfig.llm`, the runtime schema and the client
 
 Acceptance: a configured key is sent as bearer token; without a key, behavior is unchanged. Key never logged or exposed to the client.
 
-### F6 — Locale
+### F6 — Locale and message catalogs
 
-`NUXT_PUBLIC_DEFAULT_LOCALE` → `runtimeConfig.public.defaultLocale`, validated. Map the locale to the TMDb `language` parameter for title search and trending (replacing the fixed `de-DE`). English default texts in `texts.ts`.
+- `NUXT_PUBLIC_DEFAULT_LOCALE` → `runtimeConfig.public.defaultLocale` (default `en-US`), validated against the locales in `messages.json`; invalid → 503 like other missing configuration.
+- `src/lib/i18n/messages.json`: `locales` → locale code → `languageShortCode` and text groups (`clarification`, `unsupported`; `fallbacks` when the web interface needs it). Replaces the clarification and unsupported texts in `texts.ts`; `texts.ts` keeps only the English HTTP and session status messages.
+- `src/lib/i18n/`: locale list and type derived from the JSON, catalog lookup, `formatMessage` with `{name}` placeholders (a missing value is an error). `localeSchema` in `src/lib/schemas`.
+- `POST /api/search`: optional `locale` on every action; absent → default locale. The flow takes the locale for catalog texts.
+- TMDb HTTP client takes the language and sends it as `language` on every request (title search incl. count requests, trending, details). The fixed `de-DE` is removed. Trending and detail routes use the default locale until the web interface adds a request locale.
+- Terminal client: texts from `scripts/i18n/cli.json` (`en-US`, `de-DE`); locale from `--locale`, else `NUXT_PUBLIC_DEFAULT_LOCALE`, else `en-US`; sends it with every request; still imports no server modules.
 
-Acceptance: adapter tests assert the `language` parameter; clarification texts come from the catalog in the configured locale.
+Acceptance: structural test for both message files (same keys and placeholders per locale); `formatMessage` rejects missing values; HTTP client test for `language`; flow test that catalog texts follow the locale; HTTP contract test `SEARCH-HTTP-008` for valid, invalid and absent `locale`.
+
+Not in F6: the `@nuxtjs/i18n` module, the language switcher and a request locale for trending and detail routes (web interface).
 
 ### F7 — Unsupported reason codes
 

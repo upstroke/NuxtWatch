@@ -1,5 +1,6 @@
 /** Shared external criteria, proposal, question, action and response contracts. */
 import { z } from 'zod';
+import { localeSchema } from './locale';
 import { SearchResultCardSchema } from './ui/search-result-card';
 
 export const searchTitleSchema = z.string().trim().min(1).max(500);
@@ -78,13 +79,18 @@ export const searchQuestionSchema = z.discriminatedUnion('kind', [
 export type MediaTypeQuestion = z.infer<typeof mediaTypeQuestionSchema>;
 export type SearchQuestion = z.infer<typeof searchQuestionSchema>;
 
+// Optional on every action; absent means the configured default locale.
+const requestLocale = { locale: localeSchema.optional() };
+
 /** Clients submit intent or bound actions, never replacement server criteria. */
 export const searchSubmitRequestSchema = z.strictObject({
   action: z.literal('submit'),
+  ...requestLocale,
   userText: z.string().trim().min(1).max(4000),
 });
 export const searchClarifyRequestSchema = z.strictObject({
   action: z.literal('clarify'),
+  ...requestLocale,
   ...questionBindingSchema.shape,
   answer: z.discriminatedUnion('type', [
     z.strictObject({
@@ -96,13 +102,14 @@ export const searchClarifyRequestSchema = z.strictObject({
 });
 export const searchExecuteRequestSchema = z.strictObject({
   action: z.literal('execute'),
+  ...requestLocale,
   ...questionBindingSchema.pick({ requestId: true, revision: true }).shape,
 });
 export const searchRequestSchema = z.discriminatedUnion('action', [
   searchSubmitRequestSchema,
   searchClarifyRequestSchema,
   searchExecuteRequestSchema,
-  z.strictObject({ action: z.literal('reset') }),
+  z.strictObject({ action: z.literal('reset'), ...requestLocale }),
 ]);
 export type SearchSubmitRequest = z.infer<typeof searchSubmitRequestSchema>;
 export type SearchClarifyRequest = z.infer<typeof searchClarifyRequestSchema>;

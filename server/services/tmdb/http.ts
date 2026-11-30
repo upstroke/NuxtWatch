@@ -1,4 +1,5 @@
 /** Provides authenticated TMDb transport with fixed destination and request validation. */
+import type { Locale } from '@lib/i18n/locale';
 import type { TmdbRuntimeConfig } from '@lib/schemas/runtime-config';
 import { createTmdbError } from './errors';
 
@@ -44,14 +45,20 @@ function assertTmdbPath(path: string) {
   }
 }
 
-/** Request adapter must reject redirects; credentials must never follow them. */
-export function createTmdbHttpClient(config: TmdbConfig, request: TmdbRequest) {
+/**
+ * Creates a TMDb client for one language. The request adapter must reject redirects;
+ * credentials must never follow them.
+ *
+ * @param language - Locale code sent as TMDb `language` with every request.
+ */
+export function createTmdbHttpClient(config: TmdbConfig, request: TmdbRequest, language: Locale) {
   return {
     /**
      * Performs an authenticated GET request against the configured TMDb API.
      *
      * Validates the runtime configuration and request path before dispatching
-     * the request. Transport failures are classified as `UPSTREAM_FAILED`.
+     * the request. The client language is added as `language` and replaces any value in
+     * `query`. Transport failures are classified as `UPSTREAM_FAILED`.
      *
      * @param path - The TMDb API path, beginning with a slash.
      * @param query - Optional query parameters to append to the request.
@@ -67,7 +74,7 @@ export function createTmdbHttpClient(config: TmdbConfig, request: TmdbRequest) {
             Authorization: `Bearer ${config.apiReadAccessToken.trim()}`,
             Accept: 'application/json',
           },
-          query,
+          query: { ...query, language },
           timeout: TMDB_TIMEOUT_MS,
           retry: false,
         });
@@ -81,7 +88,7 @@ export function createTmdbHttpClient(config: TmdbConfig, request: TmdbRequest) {
      * @returns The unvalidated raw trending response body.
      */
     async getWeeklyTrending(): Promise<unknown> {
-      return this.get('/trending/all/week', { language: 'de-DE' });
+      return this.get('/trending/all/week');
     },
   };
 }

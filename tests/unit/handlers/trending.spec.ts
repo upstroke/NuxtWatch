@@ -51,7 +51,7 @@ describe('Trending route handler', () => {
         },
       ],
     });
-    expect(mocks.runtimeConfigMock).toHaveBeenCalledExactlyOnceWith(event);
+    expect(mocks.runtimeConfigMock).toHaveBeenCalledWith(event);
     expect(mocks.headerMock).toHaveBeenCalledExactlyOnceWith(event, 'Cache-Control', 'no-store');
     expect(mocks.fetchMock).toHaveBeenCalledExactlyOnceWith(
       'https://api.themoviedb.org/3/trending/all/week',
@@ -60,7 +60,7 @@ describe('Trending route handler', () => {
           Authorization: 'Bearer synthetic-test-token',
           Accept: 'application/json',
         },
-        query: { language: 'de-DE' },
+        query: { language: 'en-US' },
         timeout: 10000,
         retry: false,
         redirect: 'error',
@@ -74,7 +74,7 @@ describe('Trending route handler', () => {
     { apiReadAccessToken: 'synthetic-test-token', baseUrl: 'https://example.com/3' },
   ])('rejects invalid transport configuration with a controlled 503: %o', async (tmdb) => {
     const event = {} as H3Event;
-    mocks.runtimeConfigMock.mockReturnValue({ tmdb });
+    mocks.runtimeConfigMock.mockReturnValue({ public: { defaultLocale: 'en-US' }, tmdb });
 
     await expect(handler(event)).rejects.toMatchObject({
       statusCode: 503,
