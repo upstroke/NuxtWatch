@@ -17,9 +17,10 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - Model generation uses temperature 0, a 60 s timeout and 256 output tokens; `NUXT_LLM_REASONING` optionally sets the reasoning effort. A Markdown code fence around the whole answer is removed before parsing.
 - Unsupported requests return a reason code (`year_range`, `people`, `unsupported_criterion`, `other`); the application shows the matching catalog text. Every decision or question with a message names its source (`application` or `llm`).
 - Texts come from `src/lib/i18n/messages.json` (server and browser) and `scripts/i18n/cli.json` (terminal client), each with `en-US` and `de-DE`. `POST /api/search` accepts an optional `locale`; otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` applies. The locale is sent to TMDb as `language`.
+- The terminal console `pnpm search:cli` offers the applicable actions as menus (new search, media options, free-text answer, run the confirmed search, reset, exit).
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
-The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [search foundation](docs/verification/2026-11-30-search-foundation.md); all logs are in [docs/verification](docs/verification/).
+The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [guided terminal console](docs/verification/2026-11-30-cli-console.md); all logs are in [docs/verification](docs/verification/).
 
 ## Known issues
 
