@@ -111,6 +111,7 @@ export const searchRequestSchema = z.discriminatedUnion('action', [
   searchExecuteRequestSchema,
   z.strictObject({ action: z.literal('reset'), ...requestLocale }),
 ]);
+export type SearchRequest = z.infer<typeof searchRequestSchema>;
 export type SearchSubmitRequest = z.infer<typeof searchSubmitRequestSchema>;
 export type SearchClarifyRequest = z.infer<typeof searchClarifyRequestSchema>;
 export type SearchExecuteRequest = z.infer<typeof searchExecuteRequestSchema>;

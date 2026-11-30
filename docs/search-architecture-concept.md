@@ -39,15 +39,18 @@ src/lib/
 ├── i18n/
 │   ├── messages.json             # Application texts for server and browser, all locales
 │   ├── locale.ts                 # Supported locales and catalog lookup
-│   └── format.ts                 # {name} placeholders
+│   └── format.ts                 # {name} placeholders, dates, ratings, counts
 ├── schemas/locale.ts             # Locale validation
 ├── schemas/search.ts             # Criteria, proposals, questions, actions, responses
+├── search-client/actions.ts      # Client logic shared by console and browser: actions, requests, state
 └── parser/
     ├── README.md                 # Reasons for each instruction rule
     ├── instructions.ts           # Base and title modules, composition
     └── clarification-instructions.ts
-scripts/search.mjs               # Guided terminal console (prompts, menus, output)
-scripts/search-client.mjs        # Console control logic: actions, requests, local state
+scripts/search.mjs               # Console launcher; registers the module hook
+scripts/search-console.mjs       # Guided terminal console (prompts, menus, output)
+scripts/search-terminal.mjs      # Console-only helpers: locale, texts, session cookie
+scripts/project-modules.mjs      # Lets plain Node load the project's TypeScript modules
 scripts/i18n/cli.json            # Terminal client texts, all locales
 ```
 
@@ -123,7 +126,9 @@ Optional result refinement is separate from mandatory clarification before execu
 
 `src/lib/i18n/messages.json` provides the application texts in every locale, including the title and media questions and one text per unsupported reason code; the flow takes them from the catalog of the request locale. `searchTexts` keeps the technical HTTP and session status messages, which are English in every locale. Every decision or question that carries a `message` names its `source`: `application` for catalog text, `llm` for a model question. Model text appears only in `needs_clarification`; unsupported requests always show catalog text, and the CLI prints them as a notice with the source. The flow binds the media question as the required `message` field; HTTP validates it and the CLI displays it. The same bound text is used in the free-text context alongside the original request, confirmed criteria, request-specific answers, and current question. Do not maintain general chat history speculatively; do not derive options from model prose.
 
-The terminal console (`pnpm search:cli`) is a guided HTTP client built on `@clack/prompts`; its texts are in `scripts/i18n/cli.json`. A menu offers only the actions that fit the last validated server response: a new search, the offered media options and a free-text answer for an open question, "run the confirmed search" only after a `clarified` response with a `ready` decision, reset and exit. A submit is always possible and replaces an open question. Because the server keeps confirmed criteria, the entry reads "change or narrow the search" and shows the current criteria once any restriction exists; only reset starts from the defaults. Media options clarify the question and do not select results. Criteria are shown as one line, model and application messages with their source, binding metadata dimmed, and results as a compact table with title, type, date and ID; page counts and total counts are separate.
+Client logic that does not depend on the interface lives in `src/lib/search-client/actions.ts`: which actions fit the last validated response, the request each action sends, and the local state after a request. The terminal console uses it now; a browser interface wraps the same functions in a composable that only holds reactive state, so both interfaces follow the same rules. Responses are validated with the authoritative `searchResponseSchema`.
+
+The terminal console (`pnpm search:cli`) is a guided HTTP client built on `@clack/prompts`; its texts are in `scripts/i18n/cli.json`. A menu offers only the actions that fit the last validated server response: a new search, the offered media options and a free-text answer for an open question, "run the confirmed search" only after a `clarified` response with a `ready` decision, reset and exit. A submit is always possible and replaces an open question. Because the server keeps confirmed criteria, the entry reads "change or narrow the search" and shows the current criteria once any restriction exists; only reset starts from the defaults. Media options clarify the question and do not select results. Criteria are shown as one line, model and application messages with their source, binding metadata dimmed, and results as a compact table with title, type, localized date, rating and ID; page counts and total counts are separate.
 
 The console sends exactly one request per chosen action, with the locale, and never follows up automatically. Only a validated response keeps bindings. After 409 or 410, any other failure, an unexpected response or a local cancellation (Ctrl+C during a request), it drops its bindings and reports that the server state is unclear; a local cancellation does not prove that the server stopped processing. A rejected request (400) leaves the state unchanged.
 
@@ -152,7 +157,7 @@ The locale selects the language of application texts and of TMDb result data. A 
 
 The application evaluates and supplies the reason, affected criteria and parameters; the text catalog supplies the wording. Interfaces do not invent domain questions. Options are never extracted from model prose.
 
-There are two message files, each holding all locales: `src/lib/i18n/messages.json` for server and browser texts, `scripts/i18n/cli.json` for the terminal client. The supported locales are the keys of `messages.json`; both files offer the same locales. Each locale has a `languageShortCode` for a language switcher and the same text groups, keys and `{name}` placeholders; `formatMessage` rejects a missing value. A `fallbacks` group holds display texts for missing data (for example a missing date), not texts of another language.
+There are two message files, each holding all locales: `src/lib/i18n/messages.json` for server and browser texts, `scripts/i18n/cli.json` for the terminal client. The supported locales are the keys of `messages.json`; both files offer the same locales. Each locale has a `languageShortCode` for a language switcher and the same text groups, keys and `{name}` placeholders; `formatMessage` rejects a missing value. Dates, ratings and counts are formatted with `Intl` by the shared functions in `src/lib/i18n/format.ts` (`formatDate`, `formatRating`, `formatCount`); calendar dates are formatted in UTC so the day does not shift with the time zone. A missing or invalid date or rating is shown as a dash (`—`) in every locale. A `fallbacks` group in a catalog is only for language-specific texts about missing data, not for texts of another language.
 
 No silent fallback to another language: an unknown request locale is rejected with 400, an invalid default locale is a configuration error (503), and a missing key is caught by the structural test and by type checking. Language negotiation from browser settings, once added, may fall back to the default locale because it is not an explicit choice. The structural test covers keys and placeholders, not translation quality.
 
