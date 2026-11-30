@@ -17,6 +17,7 @@ describe('TMDb title search', () => {
             backdrop_path: '/synthetic.jpg',
             genre_ids: [28],
             vote_average: 7.5,
+            vote_count: 120,
           },
           { media_type: 'person', id: 102, name: 'Synthetic Person' },
           {
@@ -27,6 +28,7 @@ describe('TMDb title search', () => {
             backdrop_path: null,
             genre_ids: [],
             vote_average: 0,
+            vote_count: 0,
           },
         ],
       }),
@@ -50,7 +52,7 @@ describe('TMDb title search', () => {
         date: '2005-04-06',
         backdropPath: null,
         genreIds: [],
-        rating: 0,
+        rating: null,
       },
     ]);
     expect(http.get).toHaveBeenCalledExactlyOnceWith('/search/multi', {
@@ -60,7 +62,7 @@ describe('TMDb title search', () => {
   });
 
   // Branch coverage: normalizes absent optional values without inventing display data.
-  it('maps missing images and ratings and empty or missing dates to null', async () => {
+  it('maps missing images, ratings without votes and empty or missing dates to null', async () => {
     const http = {
       get: vi.fn().mockResolvedValue({
         results: [
@@ -78,12 +80,19 @@ describe('TMDb title search', () => {
             genre_ids: [],
             vote_average: null,
           },
+          {
+            media_type: 'movie',
+            id: 203,
+            title: 'Synthetic Average Without Votes',
+            genre_ids: [],
+            vote_average: 6.5,
+          },
         ],
       }),
     };
 
     const { results: cards } = await searchTitles(http, 'Synthetic Title');
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
     for (const card of cards) {
       expect(card).toMatchObject({ date: null, backdropPath: null, rating: null });
     }
