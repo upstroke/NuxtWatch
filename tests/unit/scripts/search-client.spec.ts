@@ -6,6 +6,7 @@ import {
   buildRequest,
   createTexts,
   formatCriteria,
+  hasCriteria,
   responseSchema,
   selectLocale,
   sessionCookie,
@@ -181,6 +182,17 @@ describe('Terminal client helpers', () => {
       'Titel: Synthetic Film · Typ: Film und Serie · Jahr: 2021',
     );
     expect(formatCriteria({ mediaType: 'tv' }, createTexts('en-US'))).toBe('Type: TV show');
+  });
+
+  // Branch coverage: any restriction kept by the server turns the next submit into a refinement.
+  it.each([
+    { criteria: undefined, refine: false },
+    { criteria: { mediaType: 'all' }, refine: false },
+    { criteria: { title: 'Dune', mediaType: 'all' }, refine: true },
+    { criteria: { mediaType: 'movie' }, refine: true },
+    { criteria: { mediaType: 'all', year: 2021 }, refine: true },
+  ] as const)('treats $criteria as refinement: $refine', ({ criteria, refine }) => {
+    expect(hasCriteria(criteria)).toBe(refine);
   });
 
   // Branch coverage: only the search session cookie is kept.

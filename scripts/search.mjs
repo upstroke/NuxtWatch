@@ -12,6 +12,7 @@ import {
   createTexts,
   defaultLocale,
   formatCriteria,
+  hasCriteria,
   responseSchema,
   selectLocale,
   sessionCookie,
@@ -50,19 +51,30 @@ function tagged(texts, kind, color, message) {
   return `${styleText(color, texts.labels.tags[kind])}  ${message}`;
 }
 
-/** Builds the menu entries for the currently offered actions. */
-function menuOptions(texts, current) {
+/**
+ * Builds the menu entries for the currently offered actions. With known criteria the submit
+ * entry reads "change or narrow" and shows them, because the server keeps them.
+ */
+function menuOptions(texts, current, criteria) {
   const { actions, hints, mediaTypes } = texts.labels;
+  const refine = hasCriteria(criteria);
   return availableActions(current).map((action) => {
     if (action.startsWith('select:')) {
       return { value: action, label: mediaTypes[action.slice('select:'.length)] };
     }
-    const hint = {
-      answer: hints.answer,
-      search: current?.question ? hints.searchInstead : undefined,
-      execute: hints.execute,
-      reset: hints.reset,
-    }[action];
+    if (action === 'search') {
+      const hint = current?.question
+        ? hints.searchInstead
+        : refine
+          ? texts.message('currentCriteria', { criteria: formatCriteria(criteria, texts) })
+          : undefined;
+      return {
+        value: action,
+        label: refine ? actions.refine : actions.search,
+        ...(hint ? { hint } : {}),
+      };
+    }
+    const hint = { answer: hints.answer, execute: hints.execute, reset: hints.reset }[action];
     return { value: action, label: actions[action], ...(hint ? { hint } : {}) };
   });
 }
@@ -234,6 +246,8 @@ async function main() {
   const endpoint = new URL('/api/search', baseUrl);
   const session = { cookie: undefined };
   let current;
+  // Last criteria reported by the server; unknown after a failure.
+  let criteria;
 
   printBanner();
   intro(styleText('dim', texts.labels.title));
@@ -244,7 +258,7 @@ async function main() {
   for (;;) {
     const action = await select({
       message: texts.labels.prompts.action,
-      options: menuOptions(texts, current),
+      options: menuOptions(texts, current, criteria),
       // Clack's built-in key hint is English only; the localized hint is shown once at start.
       showInstructions: false,
     });
@@ -252,10 +266,12 @@ async function main() {
 
     let input;
     if (action === 'search') {
+      const refine = hasCriteria(criteria);
+      const { prompts } = texts.labels;
       input = await askText(
         texts,
-        texts.labels.prompts.search,
-        texts.labels.prompts.searchPlaceholder,
+        refine ? prompts.refine : prompts.search,
+        refine ? prompts.refinePlaceholder : prompts.searchPlaceholder,
       );
       if (input === undefined) continue;
     } else if (action === 'answer') {
@@ -271,7 +287,13 @@ async function main() {
     );
     const next = applyOutcome(current, outcome);
     current = next.current;
-    if (outcome.type === 'response') showResponse(texts, outcome.data);
+    if (outcome.type === 'response') {
+      criteria = outcome.data.criteria;
+      showResponse(texts, outcome.data);
+    } else if (next.warning !== 'requestRejected') {
+      // The server state is unclear, so its criteria are unknown as well.
+      criteria = undefined;
+    }
     if (next.warning) {
       log.warn(tagged(texts, 'warning', 'yellow', texts.message(next.warning)));
     }

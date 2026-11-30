@@ -187,6 +187,16 @@ export function applyOutcome(current, outcome) {
   }
 }
 
+/**
+ * True when the last known server criteria restrict anything, so a submit changes or narrows
+ * them instead of starting from the defaults (the server keeps confirmed criteria).
+ */
+export function hasCriteria(criteria) {
+  return (
+    !!criteria && (!!criteria.title || criteria.year !== undefined || criteria.mediaType !== 'all')
+  );
+}
+
 /** Formats the server criteria as one line, for example `Title: Dune · Type: Movie · Year: 2021`. */
 export function formatCriteria(criteria, texts) {
   const { criteria: labels, mediaTypes } = texts.labels;

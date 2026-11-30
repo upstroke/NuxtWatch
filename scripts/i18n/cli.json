@@ -33,6 +33,7 @@
         },
         "actions": {
           "search": "New search",
+          "refine": "Change or narrow the search",
           "answer": "Answer in free text",
           "execute": "Run the confirmed search",
           "reset": "Reset session",
@@ -42,13 +43,15 @@
           "answer": "interpreted by the LLM",
           "searchInstead": "replaces the open question",
           "execute": "no new interpretation",
-          "reset": "new session, default criteria"
+          "reset": "discard criteria and start over"
         },
         "prompts": {
           "action": "What next?",
           "search": "Search request",
           "answer": "Your answer",
-          "searchPlaceholder": "e.g. Dune from 2021"
+          "searchPlaceholder": "e.g. Dune from 2021",
+          "refine": "Change or restriction",
+          "refinePlaceholder": "e.g. only movies from 2021"
         }
       },
       "messages": {
@@ -64,6 +67,7 @@
         "requestFailed": "Request failed",
         "requestCancelled": "Request cancelled",
         "criteria": "Criteria: {criteria}",
+        "currentCriteria": "current: {criteria}",
         "meta": "request {requestId} · revision {revision}",
         "question": "{tag} ({source}): {message}",
         "notice": "{tag} ({source}): {message}",
@@ -116,6 +120,7 @@
         },
         "actions": {
           "search": "Neue Suche",
+          "refine": "Suche ändern oder einschränken",
           "answer": "Frei antworten",
           "execute": "Bestätigte Suche ausführen",
           "reset": "Session zurücksetzen",
@@ -125,13 +130,15 @@
           "answer": "wird vom LLM interpretiert",
           "searchInstead": "ersetzt die offene Frage",
           "execute": "ohne neue Interpretation",
-          "reset": "neue Session, Standardkriterien"
+          "reset": "Kriterien verwerfen und neu beginnen"
         },
         "prompts": {
           "action": "Wie weiter?",
           "search": "Suchanfrage",
           "answer": "Deine Antwort",
-          "searchPlaceholder": "z. B. Dune von 2021"
+          "searchPlaceholder": "z. B. Dune von 2021",
+          "refine": "Änderung oder Einschränkung",
+          "refinePlaceholder": "z. B. nur Filme von 2021"
         }
       },
       "messages": {
@@ -147,6 +154,7 @@
         "requestFailed": "Anfrage fehlgeschlagen",
         "requestCancelled": "Anfrage abgebrochen",
         "criteria": "Kriterien: {criteria}",
+        "currentCriteria": "aktuell: {criteria}",
         "meta": "Request {requestId} · Revision {revision}",
         "question": "{tag} ({source}): {message}",
         "notice": "{tag} ({source}): {message}",
