@@ -6,37 +6,81 @@
         "missingDate": "—"
       },
       "labels": {
-        "criteria": "Server criteria:",
-        "notExecuted": "Not executed. Server decision:",
-        "columns": { "title": "Title", "mediaType": "Type", "date": "Date", "id": "TMDb ID" },
-        "mediaTypes": { "movie": "Movie", "tv": "TV show" },
-        "prompts": { "answer": "Answer> ", "search": "Search> " }
+        "title": "Search test console",
+        "tags": {
+          "info": "INFO",
+          "success": "SUCCESS",
+          "question": "QUESTION",
+          "notice": "NOTICE",
+          "warning": "WARNING",
+          "error": "ERROR"
+        },
+        "criteria": {
+          "title": "Title",
+          "mediaType": "Type",
+          "year": "Year"
+        },
+        "columns": {
+          "title": "Title",
+          "mediaType": "Type",
+          "date": "Date",
+          "id": "TMDb ID"
+        },
+        "mediaTypes": {
+          "all": "Movie and TV",
+          "movie": "Movie",
+          "tv": "TV show"
+        },
+        "actions": {
+          "search": "New search",
+          "answer": "Answer in free text",
+          "execute": "Run the confirmed search",
+          "reset": "Reset session",
+          "exit": "Exit"
+        },
+        "hints": {
+          "answer": "interpreted by the LLM",
+          "searchInstead": "replaces the open question",
+          "execute": "no new interpretation",
+          "reset": "new session, default criteria"
+        },
+        "prompts": {
+          "action": "What next?",
+          "search": "Search request",
+          "answer": "Your answer",
+          "searchPlaceholder": "e.g. Dune from 2021"
+        }
       },
       "messages": {
-        "connected": "Searching via {endpoint}",
-        "commands": "Commands: /reset, /execute, /submit TEXT, /exit. For choice questions: /select NUMBER.",
-        "inputHelp": "With an open question, plain text is a clarify answer; otherwise a new submit.",
+        "connected": "Server: {endpoint} · language: {locale}",
+        "backendRequired": "The backend must already be running (pnpm dev).",
+        "keys": "↑/↓ choose · Enter confirm · Ctrl+C cancel or exit",
         "invalidServerUrl": "Expected an HTTP(S) server URL without embedded credentials.",
         "unsupportedLocale": "Unsupported locale: {locale}. Available: {locales}.",
-        "executionUnavailable": "No confirmed executable clarification available.",
-        "selectionRequired": "Please choose an offered option with /select NUMBER.",
-        "unknownCommand": "Unknown command.",
-        "httpFailure": "HTTP {status}: request failed. No automatic follow-up call.",
-        "bindingUnavailable": "Binding no longer usable. Use /reset or /submit TEXT.",
-        "unexpectedResponse": "Unexpected response; use /reset or /submit TEXT.",
-        "reset": "New server-side search context started.",
-        "selection": "{number}: {label} (/select {number})",
-        "freeTextHelp": "Free answer text is interpreted by the LLM.",
-        "question": "Question ({source}): {message}",
-        "notice": "Notice ({source}): {message}",
-        "executeHelp": "Criteria confirmed. Use /execute to search explicitly.",
-        "noFollowUp": "No automatic follow-up call.",
-        "requestFailure": "Request or response failed. Server state unclear; no automatic retry. Use /reset or /submit TEXT.",
         "startupFailure": "CLI could not be started.",
-        "noResults": "Search succeeded: no titles shown on the first result page.",
+        "emptyInput": "Please enter some text.",
+        "sending": "Sending request",
+        "received": "Response received",
+        "requestFailed": "Request failed",
+        "requestCancelled": "Request cancelled",
+        "criteria": "Criteria: {criteria}",
+        "meta": "request {requestId} · revision {revision}",
+        "question": "{tag} ({source}): {message}",
+        "notice": "{tag} ({source}): {message}",
+        "executeHelp": "Criteria confirmed. Choose \"Run the confirmed search\" to search.",
+        "notExecuted": "Not executed: {status}",
+        "reset": "New server-side search context started.",
+        "noResults": "Search succeeded: no titles on the first result page.",
         "resultCount": "Search succeeded: {count} titles shown from the first result page.",
         "totalCount": "{count} titles found in total.",
-        "totalUnavailable": "Total count currently unavailable."
+        "totalUnavailable": "Total count currently unavailable.",
+        "httpFailure": "HTTP {status}: request failed. No automatic follow-up call.",
+        "requestRejected": "The request was rejected as invalid; the server state is unchanged.",
+        "bindingUnavailable": "The open question or confirmation is no longer valid. Start a new search or reset.",
+        "stateUnclear": "Server state unclear; no automatic retry. Start a new search or reset.",
+        "unexpectedResponse": "Unexpected response; start a new search or reset.",
+        "cancelled": "Cancelled locally. The server may still have processed the request; start a new search or reset.",
+        "goodbye": "Bye."
       }
     },
     "de-DE": {
@@ -45,37 +89,81 @@
         "missingDate": "—"
       },
       "labels": {
-        "criteria": "Server-Kriterien:",
-        "notExecuted": "Nicht ausgeführt. Serverentscheidung:",
-        "columns": { "title": "Titel", "mediaType": "Typ", "date": "Datum", "id": "TMDb-ID" },
-        "mediaTypes": { "movie": "Film", "tv": "Serie" },
-        "prompts": { "answer": "Antwort> ", "search": "Suche> " }
+        "title": "Suche-Testkonsole",
+        "tags": {
+          "info": "INFO",
+          "success": "ERFOLG",
+          "question": "FRAGE",
+          "notice": "HINWEIS",
+          "warning": "WARNUNG",
+          "error": "FEHLER"
+        },
+        "criteria": {
+          "title": "Titel",
+          "mediaType": "Typ",
+          "year": "Jahr"
+        },
+        "columns": {
+          "title": "Titel",
+          "mediaType": "Typ",
+          "date": "Datum",
+          "id": "TMDb-ID"
+        },
+        "mediaTypes": {
+          "all": "Film und Serie",
+          "movie": "Film",
+          "tv": "Serie"
+        },
+        "actions": {
+          "search": "Neue Suche",
+          "answer": "Frei antworten",
+          "execute": "Bestätigte Suche ausführen",
+          "reset": "Session zurücksetzen",
+          "exit": "Beenden"
+        },
+        "hints": {
+          "answer": "wird vom LLM interpretiert",
+          "searchInstead": "ersetzt die offene Frage",
+          "execute": "ohne neue Interpretation",
+          "reset": "neue Session, Standardkriterien"
+        },
+        "prompts": {
+          "action": "Wie weiter?",
+          "search": "Suchanfrage",
+          "answer": "Deine Antwort",
+          "searchPlaceholder": "z. B. Dune von 2021"
+        }
       },
       "messages": {
-        "connected": "Suche über {endpoint}",
-        "commands": "Befehle: /reset, /execute, /submit TEXT, /exit. Bei Auswahlfragen: /select NUMMER.",
-        "inputHelp": "Bei offener Frage ist normaler Text eine clarify-Antwort; sonst ein neuer submit.",
+        "connected": "Server: {endpoint} · Sprache: {locale}",
+        "backendRequired": "Das Backend muss bereits laufen (pnpm dev).",
+        "keys": "↑/↓ wählen · Enter bestätigen · Strg+C abbrechen oder beenden",
         "invalidServerUrl": "Erwartet wird eine HTTP(S)-Server-URL ohne eingebettete Zugangsdaten.",
         "unsupportedLocale": "Nicht unterstützte Sprache: {locale}. Verfügbar: {locales}.",
-        "executionUnavailable": "Keine bestätigte ausführbare Klärung vorhanden.",
-        "selectionRequired": "Bitte eine angebotene Auswahl mit /select NUMMER wählen.",
-        "unknownCommand": "Unbekannter Befehl.",
-        "httpFailure": "HTTP {status}: Anfrage fehlgeschlagen. Kein automatischer Folgeaufruf.",
-        "bindingUnavailable": "Bindung nicht mehr nutzbar. /reset oder /submit TEXT verwenden.",
-        "unexpectedResponse": "Unerwartete Antwort; /reset oder /submit TEXT verwenden.",
-        "reset": "Neuer serverseitiger Suchkontext begonnen.",
-        "selection": "{number}: {label} (/select {number})",
-        "freeTextHelp": "Freier Antworttext wird vom LLM interpretiert.",
-        "question": "Frage ({source}): {message}",
-        "notice": "Hinweis ({source}): {message}",
-        "executeHelp": "Kriterien bestätigt. Mit /execute ausdrücklich suchen.",
-        "noFollowUp": "Kein automatischer Folgeaufruf.",
-        "requestFailure": "Anfrage oder Antwort fehlgeschlagen. Serverstand unklar; keine automatische Wiederholung. /reset oder /submit TEXT verwenden.",
         "startupFailure": "CLI konnte nicht gestartet werden.",
-        "noResults": "Suche erfolgreich: keine Titel auf der ersten Ergebnisseite angezeigt.",
+        "emptyInput": "Bitte Text eingeben.",
+        "sending": "Anfrage wird gesendet",
+        "received": "Antwort erhalten",
+        "requestFailed": "Anfrage fehlgeschlagen",
+        "requestCancelled": "Anfrage abgebrochen",
+        "criteria": "Kriterien: {criteria}",
+        "meta": "Request {requestId} · Revision {revision}",
+        "question": "{tag} ({source}): {message}",
+        "notice": "{tag} ({source}): {message}",
+        "executeHelp": "Kriterien bestätigt. Mit „Bestätigte Suche ausführen“ suchen.",
+        "notExecuted": "Nicht ausgeführt: {status}",
+        "reset": "Neuer serverseitiger Suchkontext begonnen.",
+        "noResults": "Suche erfolgreich: keine Titel auf der ersten Ergebnisseite.",
         "resultCount": "Suche erfolgreich: {count} Titel aus der ersten Ergebnisseite angezeigt.",
         "totalCount": "{count} Titel insgesamt gefunden.",
-        "totalUnavailable": "Gesamtzahl derzeit nicht verfügbar."
+        "totalUnavailable": "Gesamtzahl derzeit nicht verfügbar.",
+        "httpFailure": "HTTP {status}: Anfrage fehlgeschlagen. Kein automatischer Folgeaufruf.",
+        "requestRejected": "Die Anfrage wurde als ungültig abgelehnt; der Serverstand ist unverändert.",
+        "bindingUnavailable": "Die offene Frage oder Bestätigung ist nicht mehr gültig. Neue Suche starten oder zurücksetzen.",
+        "stateUnclear": "Serverstand unklar; keine automatische Wiederholung. Neue Suche starten oder zurücksetzen.",
+        "unexpectedResponse": "Unerwartete Antwort; neue Suche starten oder zurücksetzen.",
+        "cancelled": "Lokal abgebrochen. Der Server hat die Anfrage eventuell trotzdem verarbeitet; neue Suche starten oder zurücksetzen.",
+        "goodbye": "Tschüss."
       }
     }
   }

@@ -46,7 +46,8 @@ src/lib/
     ├── README.md                 # Reasons for each instruction rule
     ├── instructions.ts           # Base and title modules, composition
     └── clarification-instructions.ts
-scripts/search.mjs               # HTTP terminal client
+scripts/search.mjs               # Guided terminal console (prompts, menus, output)
+scripts/search-client.mjs        # Console control logic: actions, requests, local state
 scripts/i18n/cli.json            # Terminal client texts, all locales
 ```
 
@@ -122,12 +123,14 @@ Optional result refinement is separate from mandatory clarification before execu
 
 `src/lib/i18n/messages.json` provides the application texts in every locale, including the title and media questions and one text per unsupported reason code; the flow takes them from the catalog of the request locale. `searchTexts` keeps the technical HTTP and session status messages, which are English in every locale. Every decision or question that carries a `message` names its `source`: `application` for catalog text, `llm` for a model question. Model text appears only in `needs_clarification`; unsupported requests always show catalog text, and the CLI prints them as a notice with the source. The flow binds the media question as the required `message` field; HTTP validates it and the CLI displays it. The same bound text is used in the free-text context alongside the original request, confirmed criteria, request-specific answers, and current question. Do not maintain general chat history speculatively; do not derive options from model prose.
 
-Terminal-only help, labels, and templates are in `scripts/i18n/cli.json`. Ordinary text is a submit when no question is open; otherwise, it is a bound answer. `/submit TEXT`, `/select NUMBER`, `/execute`, `/reset`, and `/exit` are explicit commands; `/select` clarifies media and does not select results. A compact table shows title, type, date, and ID; page counts and total counts are separate.
+The terminal console (`pnpm search:cli`) is a guided HTTP client built on `@clack/prompts`; its texts are in `scripts/i18n/cli.json`. A menu offers only the actions that fit the last validated server response: a new search, the offered media options and a free-text answer for an open question, "run the confirmed search" only after a `clarified` response with a `ready` decision, reset and exit. A new search is always possible and replaces an open question. Media options clarify the question and do not select results. Criteria are shown as one line, model and application messages with their source, binding metadata dimmed, and results as a compact table with title, type, date and ID; page counts and total counts are separate.
+
+The console sends exactly one request per chosen action, with the locale, and never follows up automatically. Only a validated response keeps bindings. After 409 or 410, any other failure, an unexpected response or a local cancellation (Ctrl+C during a request), it drops its bindings and reports that the server state is unclear; a local cancellation does not prove that the server stopped processing. A rejected request (400) leaves the state unchanged.
 
 ```sh
-node scripts/search.mjs
+pnpm search:cli
+pnpm search:cli --locale de-DE
 node scripts/search.mjs http://localhost:3001 --locale de-DE
-node --env-file=.env scripts/search.mjs
 ```
 
 Nuxt, a model server, and local configuration are required. No provider credentials in the terminal client. TMDb error texts are grouped under three stable English keys in `server/services/tmdb/errors.ts`. Language rules are described under [Language and Locale](#language-and-locale). There is no web interface or wizard yet.
