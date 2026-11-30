@@ -59,7 +59,8 @@ export async function searchTitles(
       backdropPath: result.backdrop_path ?? null,
       date: date || null,
       genreIds: result.genre_ids,
-      rating: result.vote_average ?? null,
+      // An average without votes (for example an unreleased title) is no rating.
+      rating: (result.vote_count ?? 0) > 0 ? (result.vote_average ?? null) : null,
     });
   }
 

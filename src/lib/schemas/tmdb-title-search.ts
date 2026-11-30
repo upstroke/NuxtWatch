@@ -12,6 +12,7 @@ const mediaFields = {
   backdrop_path: z.string().min(1).nullish(),
   genre_ids: z.array(z.number().int().positive()),
   vote_average: z.number().min(0).max(10).nullish(),
+  vote_count: z.number().int().nonnegative().nullish(),
 };
 
 const movie = z.object({

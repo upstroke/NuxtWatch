@@ -1,16 +1,14 @@
-/** Tests the terminal client's control logic: offered actions, request bodies and local state. */
+/** Tests the shared client logic: offered actions, request bodies and local state after requests. */
 import { describe, expect, it } from 'vitest';
+import { searchResponseSchema } from '@lib/schemas/search';
 import {
   applyOutcome,
   availableActions,
   buildRequest,
-  createTexts,
   formatCriteria,
   hasCriteria,
-  responseSchema,
-  selectLocale,
-  sessionCookie,
-} from '../../../scripts/search-client.mjs';
+} from '@lib/search-client/actions';
+import type { ClientAction, ClientState, RequestOutcome } from '@lib/search-client/actions';
 
 const binding = { requestId: 'request-1', revision: 2 };
 const mediaQuestion = {
@@ -28,34 +26,42 @@ const freeQuestion = {
   source: 'llm',
   message: 'Which title?',
 };
-const criteria = { title: 'Synthetic Film', mediaType: 'all', year: 2021 };
+const criteria = { title: 'Synthetic Film', mediaType: 'all', year: 2021 } as const;
 
-/** Parses a synthetic server response through the client's own response schema. */
+/** Parses a synthetic server response through the authoritative response contract. */
 function parsed(value: unknown) {
-  return responseSchema.parse(value);
+  return searchResponseSchema.parse(value);
 }
 
-const withMediaQuestion = parsed({
+/** Narrows a parsed response to a state with bindings. */
+function state(value: unknown): ClientState {
+  const response = parsed(value);
+  if (response.status === 'reset') throw new Error('Expected a response with bindings');
+  return response;
+}
+
+const withMediaQuestion = state({
   status: 'not_executed',
   ...binding,
   criteria,
   decision: { status: 'needs_clarification', field: 'mediaType', options: ['movie', 'tv'] },
   question: mediaQuestion,
 });
-const withFreeQuestion = parsed({
+const withFreeQuestion = state({
   status: 'not_executed',
   ...binding,
   criteria: { mediaType: 'all' },
   decision: { status: 'needs_clarification', message: 'Which title?', source: 'llm' },
   question: freeQuestion,
 });
-const executable = parsed({
+const executableResponse = parsed({
   status: 'clarified',
   ...binding,
   criteria: { ...criteria, mediaType: 'movie' },
   decision: { status: 'ready', path: 'title', criteria: { ...criteria, mediaType: 'movie' } },
 });
-const unsupported = parsed({
+const executable = state(executableResponse);
+const unsupported = state({
   status: 'not_executed',
   ...binding,
   criteria: { mediaType: 'all' },
@@ -67,7 +73,7 @@ const unsupported = parsed({
   },
 });
 
-describe('Terminal client actions', () => {
+describe('Client actions', () => {
   // Branch coverage: offered actions follow the server state; execution only after a ready clarification.
   it.each([
     { label: 'no state', current: undefined, actions: ['search', 'reset', 'exit'] },
@@ -126,16 +132,19 @@ describe('Terminal client actions', () => {
     { action: 'execute', current: unsupported },
     { action: 'answer', current: undefined },
     { action: 'select:movie', current: withFreeQuestion },
-    { action: 'select:all', current: withMediaQuestion },
-  ])('rejects $action without a matching state', ({ action, current }) => {
-    expect(() => buildRequest(action, current, 'en-US')).toThrow('Action not available');
-  });
+    { action: 'search', current: undefined },
+  ] satisfies { action: ClientAction; current: ClientState }[])(
+    'rejects $action without a matching state',
+    ({ action, current }) => {
+      expect(() => buildRequest(action, current, 'en-US')).toThrow('Action not available');
+    },
+  );
 });
 
-describe('Terminal client state after a request', () => {
+describe('Client state after a request', () => {
   // Statement coverage: a validated response replaces the state; reset clears it.
   it('takes bindings only from validated responses', () => {
-    expect(applyOutcome(undefined, { type: 'response', data: executable })).toEqual({
+    expect(applyOutcome(undefined, { type: 'response', data: executableResponse })).toEqual({
       current: executable,
     });
     expect(
@@ -154,9 +163,12 @@ describe('Terminal client state after a request', () => {
     { outcome: { type: 'invalid' }, warning: 'unexpectedResponse' },
     { outcome: { type: 'failed' }, warning: 'stateUnclear' },
     { outcome: { type: 'cancelled' }, warning: 'cancelled' },
-  ])('drops bindings after $outcome.type $outcome.status', ({ outcome, warning }) => {
-    expect(applyOutcome(executable, outcome)).toEqual({ current: undefined, warning });
-  });
+  ] satisfies { outcome: RequestOutcome; warning: string }[])(
+    'drops bindings after $outcome.type $outcome.status',
+    ({ outcome, warning }) => {
+      expect(applyOutcome(executable, outcome)).toEqual({ current: undefined, warning });
+    },
+  );
 
   // Branch coverage: a rejected request body leaves the server state and the local bindings unchanged.
   it('keeps the state after a 400', () => {
@@ -167,23 +179,7 @@ describe('Terminal client state after a request', () => {
   });
 });
 
-describe('Terminal client helpers', () => {
-  // Branch coverage: explicit locale wins, then the environment, then English; unknown values fail.
-  it('selects the locale without silent fallback', () => {
-    expect(selectLocale('de-DE', 'en-US')).toBe('de-DE');
-    expect(selectLocale(undefined, 'de-DE')).toBe('de-DE');
-    expect(selectLocale(undefined, undefined)).toBe('en-US');
-    expect(() => selectLocale('fr-FR', undefined)).toThrow('Unsupported locale: fr-FR');
-  });
-
-  // Statement coverage: criteria are shown as one localized line; absent fields are left out.
-  it('formats criteria in the client locale', () => {
-    expect(formatCriteria(criteria, createTexts('de-DE'))).toBe(
-      'Titel: Synthetic Film · Typ: Film und Serie · Jahr: 2021',
-    );
-    expect(formatCriteria({ mediaType: 'tv' }, createTexts('en-US'))).toBe('Type: TV show');
-  });
-
+describe('Client criteria helpers', () => {
   // Branch coverage: any restriction kept by the server turns the next submit into a refinement.
   it.each([
     { criteria: undefined, refine: false },
@@ -195,14 +191,17 @@ describe('Terminal client helpers', () => {
     expect(hasCriteria(criteria)).toBe(refine);
   });
 
-  // Branch coverage: only the search session cookie is kept.
-  it('keeps only the session cookie', () => {
-    expect(
-      sessionCookie(
-        ['other=1; Path=/', 'nuxtwatch-search=abc; Path=/api/search; HttpOnly'],
-        undefined,
-      ),
-    ).toBe('nuxtwatch-search=abc');
-    expect(sessionCookie(['other=1'], 'nuxtwatch-search=old')).toBe('nuxtwatch-search=old');
+  // Statement coverage: criteria are shown as one line with the caller's labels; absent fields are left out.
+  it('formats criteria with the given labels', () => {
+    const labels = {
+      title: 'Titel',
+      mediaType: 'Typ',
+      year: 'Jahr',
+      mediaTypes: { all: 'Film und Serie', movie: 'Film', tv: 'Serie' },
+    };
+    expect(formatCriteria(criteria, labels)).toBe(
+      'Titel: Synthetic Film · Typ: Film und Serie · Jahr: 2021',
+    );
+    expect(formatCriteria({ mediaType: 'tv' }, labels)).toBe('Typ: Serie');
   });
 });

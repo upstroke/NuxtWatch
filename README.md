@@ -20,7 +20,7 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - The terminal console `pnpm search:cli` offers the applicable actions as menus (new search, media options, free-text answer, run the confirmed search, reset, exit).
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
-The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [guided terminal console](docs/verification/2026-11-30-cli-console.md); all logs are in [docs/verification](docs/verification/).
+The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [shared search client and formatting](docs/verification/2026-11-30-shared-search-client.md); all logs are in [docs/verification](docs/verification/).
 
 ## Known issues
 
@@ -90,10 +90,11 @@ Package scripts (`pnpm <name>`):
 
 Node tools in `scripts/` (run with `node`, not through `pnpm`):
 
-| Script                    | Purpose                                                                                                                                                                                                                                                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `scripts/search.mjs`      | Guided terminal console for `POST /api/search` with menus and text prompts (control logic in `scripts/search-client.mjs`). Takes the server URL as argument (default `http://localhost:3000`) and `--locale` (else `NUXT_PUBLIC_DEFAULT_LOCALE`, else `en-US`). Start it with `pnpm search:cli`; the backend must already run. |
-| `scripts/parser-eval.mjs` | Live parser evaluation: sends the synthetic cases in `tests/fixtures/parser-eval-cases.json` to the configured model and reports PASSED, FAILED or BLOCKED. Options `--repeat N`, `--report FILE`, `--cases FILE`. Not part of `pnpm test`.                                                                                    |
+| Script                        | Purpose                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/search.mjs`          | Guided terminal console for `POST /api/search` with menus and text prompts (UI in `scripts/search-console.mjs`, shared client logic in `src/lib/search-client/actions.ts`). Takes the server URL as argument (default `http://localhost:3000`) and `--locale` (else `NUXT_PUBLIC_DEFAULT_LOCALE`, else `en-US`). Start it with `pnpm search:cli`; the backend must already run. |
+| `scripts/parser-eval.mjs`     | Live parser evaluation: sends the synthetic cases in `tests/fixtures/parser-eval-cases.json` to the configured model and reports PASSED, FAILED or BLOCKED. Options `--repeat N`, `--report FILE`, `--cases FILE`. Not part of `pnpm test`.                                                                                                                                     |
+| `scripts/project-modules.mjs` | Module hook that lets plain Node load the project's TypeScript modules and `@lib`/`@server` aliases; used by both scripts above.                                                                                                                                                                                                                                                |
 
 ```bash
 node --env-file=.env scripts/parser-eval.mjs --repeat 3 --report parser-eval-report.json

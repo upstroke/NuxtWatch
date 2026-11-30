@@ -2,9 +2,6 @@
   "locales": {
     "en-US": {
       "languageShortCode": "EN",
-      "fallbacks": {
-        "missingDate": "—"
-      },
       "labels": {
         "title": "Search test console",
         "tags": {
@@ -24,6 +21,7 @@
           "title": "Title",
           "mediaType": "Type",
           "date": "Date",
+          "rating": "Rating",
           "id": "TMDb ID"
         },
         "mediaTypes": {
@@ -89,9 +87,6 @@
     },
     "de-DE": {
       "languageShortCode": "DE",
-      "fallbacks": {
-        "missingDate": "—"
-      },
       "labels": {
         "title": "Suche-Testkonsole",
         "tags": {
@@ -111,6 +106,7 @@
           "title": "Titel",
           "mediaType": "Typ",
           "date": "Datum",
+          "rating": "Bewertung",
           "id": "TMDb-ID"
         },
         "mediaTypes": {

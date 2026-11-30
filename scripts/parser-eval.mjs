@@ -4,47 +4,16 @@
  * Results belong in a verification log; this script is not part of `pnpm test`.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { importProjectModule, projectRoot } from './project-modules.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const aliases = { '@lib/': 'src/lib/', '@server/': 'server/' };
+const root = projectRoot;
 const defaultCasesPath = path.join(root, 'tests/fixtures/parser-eval-cases.json');
 const maxRepeat = 20;
 const rawTextLimit = 1000;
-
-/**
- * Maps the project aliases and extensionless local imports to TypeScript files so Node's
- * type stripping can load the application modules directly. Package imports are unchanged.
- */
-function resolveProjectModule(specifier, context, nextResolve) {
-  let target = specifier;
-  for (const [alias, directory] of Object.entries(aliases)) {
-    if (target.startsWith(alias)) {
-      target = pathToFileURL(path.join(root, directory, target.slice(alias.length))).href;
-    }
-  }
-  const isLocal = target.startsWith('file:') || target.startsWith('.');
-  if (isLocal && !path.extname(target) && context.parentURL?.startsWith('file:')) {
-    const base = target.startsWith('file:')
-      ? fileURLToPath(target)
-      : path.resolve(path.dirname(fileURLToPath(context.parentURL)), target);
-    if (existsSync(`${base}.ts`)) target = pathToFileURL(`${base}.ts`).href;
-  }
-  return nextResolve(target, context);
-}
-
-registerHooks({ resolve: resolveProjectModule });
-
-/** Imports an application module by its project-relative path after the hook is registered. */
-function importProjectModule(relativePath) {
-  return import(pathToFileURL(path.join(root, relativePath)).href);
-}
 
 const { generateLlmText, parseSearchProposal } = await importProjectModule(
   'server/services/search/llm.ts',
