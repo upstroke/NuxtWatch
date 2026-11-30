@@ -3,7 +3,7 @@
  * the console's own text catalog and the session cookie. Shared client logic is in
  * `src/lib/search-client/actions.ts`.
  */
-import { formatMessage } from '../src/lib/i18n/format.ts';
+import { createFormatter, formatMessage } from '../src/lib/i18n/format.ts';
 import cliText from './i18n/cli.json' with { type: 'json' };
 
 export const defaultLocale = 'en-US';
@@ -25,13 +25,17 @@ export function selectLocale(explicit, environment) {
   );
 }
 
-/** Binds catalog lookups to one locale; `message` fills `{name}` placeholders. */
+/**
+ * Binds the console's catalog and the shared formatters to one locale: `message` fills `{name}`
+ * placeholders, `format` formats dates, ratings and counts including missing values.
+ */
 export function createTexts(locale) {
   const catalog = catalogs[locale];
   return {
     locale,
     labels: catalog.labels,
     message: (key, values) => formatMessage(catalog.messages[key], values),
+    format: createFormatter(locale),
   };
 }
 

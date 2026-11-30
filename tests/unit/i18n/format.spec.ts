@@ -1,6 +1,12 @@
 /** Tests locale formatting of dates, ratings and counts shared by all interfaces. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatCount, formatDate, formatRating, missingValue } from '@lib/i18n/format';
+import {
+  createFormatter,
+  formatCount,
+  formatDate,
+  formatRating,
+  missingValue,
+} from '@lib/i18n/format';
 
 const originalTimeZone = process.env.TZ;
 
@@ -40,5 +46,16 @@ describe('formatRating and formatCount', () => {
   // Branch coverage: a missing rating shows the dash.
   it.each([null, undefined])('shows the dash for rating %o', (value) => {
     expect(formatRating(value, 'en-US')).toBe(missingValue);
+  });
+});
+
+describe('createFormatter', () => {
+  // Statement coverage: the bound formatter applies its locale and the shared fallback.
+  it('formats with the bound locale', () => {
+    const format = createFormatter('de-DE');
+    expect(format.date('2021-09-05')).toBe('05.09.2021');
+    expect(format.rating(7.787)).toBe('7,8');
+    expect(format.rating(null)).toBe(missingValue);
+    expect(format.count(1332)).toBe('1.332');
   });
 });

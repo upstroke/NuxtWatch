@@ -68,3 +68,16 @@ export function formatRating(rating: number | null | undefined, locale: string):
 export function formatCount(count: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(count);
 }
+
+/**
+ * Binds the formatters to one locale, so interfaces format without passing the locale each time
+ * and never handle missing values themselves. The terminal console creates one per session; a
+ * browser composable recreates it when the locale changes.
+ */
+export function createFormatter(locale: string) {
+  return {
+    date: (value: string | null | undefined) => formatDate(value, locale),
+    rating: (value: number | null | undefined) => formatRating(value, locale),
+    count: (value: number) => formatCount(value, locale),
+  };
+}

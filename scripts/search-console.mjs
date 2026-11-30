@@ -6,7 +6,6 @@
  */
 import { styleText, parseArgs } from 'node:util';
 import { intro, isCancel, log, outro, select, text } from '@clack/prompts';
-import { formatCount, formatDate, formatRating } from '@lib/i18n/format';
 import { searchResponseSchema } from '@lib/schemas/search';
 import {
   applyOutcome,
@@ -179,15 +178,15 @@ function showResults(texts, data) {
   log.info(
     data.totalResults === null
       ? texts.message('totalUnavailable')
-      : texts.message('totalCount', { count: formatCount(data.totalResults, texts.locale) }),
+      : texts.message('totalCount', { count: texts.format.count(data.totalResults) }),
   );
   if (data.results.length === 0) return;
   console.table(
     data.results.map((result) => ({
       [columns.title]: result.title,
       [columns.mediaType]: mediaTypes[result.mediaType],
-      [columns.date]: formatDate(result.date, texts.locale),
-      [columns.rating]: formatRating(result.rating, texts.locale),
+      [columns.date]: texts.format.date(result.date),
+      [columns.rating]: texts.format.rating(result.rating),
       [columns.id]: result.id,
     })),
   );
