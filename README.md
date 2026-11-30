@@ -17,9 +17,10 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - Model generation uses temperature 0, a 60 s timeout and 256 output tokens; `NUXT_LLM_REASONING` optionally sets the reasoning effort. A Markdown code fence around the whole answer is removed before parsing.
 - Unsupported requests return a reason code (`year_range`, `people`, `unsupported_criterion`, `other`); the application shows the matching catalog text. Every decision or question with a message names its source (`application` or `llm`).
 - Texts come from `src/lib/i18n/messages.json` (server and browser) and `scripts/i18n/cli.json` (terminal client), each with `en-US` and `de-DE`. `POST /api/search` accepts an optional `locale`; otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` applies. The locale is sent to TMDb as `language`.
+- The terminal console `pnpm search:cli` offers the applicable actions as menus (new search, media options, free-text answer, run the confirmed search, reset, exit).
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
-The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [search foundation](docs/verification/2026-11-30-search-foundation.md); all logs are in [docs/verification](docs/verification/).
+The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [guided terminal console](docs/verification/2026-11-30-cli-console.md); all logs are in [docs/verification](docs/verification/).
 
 ## Known issues
 
@@ -54,7 +55,7 @@ Copy `.env.example` to `.env` and configure TMDb and a local OpenAI-compatible m
 ```bash
 pnpm install
 pnpm dev
-node scripts/search.mjs http://localhost:3000   # terminal client
+pnpm search:cli   # terminal console; needs the running dev server
 ```
 
 Checks:
@@ -70,28 +71,29 @@ pnpm typecheck
 
 Package scripts (`pnpm <name>`):
 
-| Script            | Command                                   | Purpose                                                                                                  |
-| ----------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `dev`             | `nuxt dev`                                | Starts the development server with hot reload on port 3000.                                              |
-| `build`           | `nuxt build`                              | Builds the application for production into `.output/`.                                                   |
-| `generate`        | `nuxt generate`                           | Prerenders a static site. Not used yet: the search needs the server routes.                              |
-| `preview`         | `nuxt preview`                            | Serves the production build locally after `build`.                                                       |
-| `postinstall`     | `nuxt prepare`                            | Runs after `pnpm install` and generates the `.nuxt` types and aliases.                                   |
-| `test`            | `vitest run`                              | Runs unit tests and the isolated HTTP integrations once.                                                 |
-| `test:watch`      | `vitest`                                  | Runs Vitest in watch mode while developing.                                                              |
-| `test:coverage`   | `vitest run --coverage`                   | Runs Vitest with V8 coverage; the thresholds in `vitest.config.ts` apply.                                |
-| `test:e2e`        | `playwright test`                         | Runs the Playwright HTTP tests in `tests/integration/http` against its own Nuxt dev server on port 3101. |
-| `lint`            | `eslint .`                                | Checks code style and common errors.                                                                     |
-| `format`          | `prettier --write .`                      | Formats all files in place.                                                                              |
-| `typecheck`       | `nuxt typecheck && pnpm typecheck:tests`  | Type-checks the application, then the tests.                                                             |
-| `typecheck:tests` | `vue-tsc -p tests/tsconfig.json --noEmit` | Type-checks the test files with their own `tsconfig` (Node and Nitro types).                             |
+| Script            | Command                                             | Purpose                                                                                                  |
+| ----------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `dev`             | `nuxt dev`                                          | Starts the development server with hot reload on port 3000.                                              |
+| `build`           | `nuxt build`                                        | Builds the application for production into `.output/`.                                                   |
+| `generate`        | `nuxt generate`                                     | Prerenders a static site. Not used yet: the search needs the server routes.                              |
+| `preview`         | `nuxt preview`                                      | Serves the production build locally after `build`.                                                       |
+| `search:cli`      | `node --env-file-if-exists=.env scripts/search.mjs` | Starts the terminal search console against the running dev server; reads the locale from `.env`.         |
+| `postinstall`     | `nuxt prepare`                                      | Runs after `pnpm install` and generates the `.nuxt` types and aliases.                                   |
+| `test`            | `vitest run`                                        | Runs unit tests and the isolated HTTP integrations once.                                                 |
+| `test:watch`      | `vitest`                                            | Runs Vitest in watch mode while developing.                                                              |
+| `test:coverage`   | `vitest run --coverage`                             | Runs Vitest with V8 coverage; the thresholds in `vitest.config.ts` apply.                                |
+| `test:e2e`        | `playwright test`                                   | Runs the Playwright HTTP tests in `tests/integration/http` against its own Nuxt dev server on port 3101. |
+| `lint`            | `eslint .`                                          | Checks code style and common errors.                                                                     |
+| `format`          | `prettier --write .`                                | Formats all files in place.                                                                              |
+| `typecheck`       | `nuxt typecheck && pnpm typecheck:tests`            | Type-checks the application, then the tests.                                                             |
+| `typecheck:tests` | `vue-tsc -p tests/tsconfig.json --noEmit`           | Type-checks the test files with their own `tsconfig` (Node and Nitro types).                             |
 
 Node tools in `scripts/` (run with `node`, not through `pnpm`):
 
-| Script                    | Purpose                                                                                                                                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/search.mjs`      | Interactive terminal client for `POST /api/search`. Takes the server URL as argument (default `http://localhost:3000`) and `--locale` (else `NUXT_PUBLIC_DEFAULT_LOCALE`, else `en-US`); commands are listed at start.                      |
-| `scripts/parser-eval.mjs` | Live parser evaluation: sends the synthetic cases in `tests/fixtures/parser-eval-cases.json` to the configured model and reports PASSED, FAILED or BLOCKED. Options `--repeat N`, `--report FILE`, `--cases FILE`. Not part of `pnpm test`. |
+| Script                    | Purpose                                                                                                                                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/search.mjs`      | Guided terminal console for `POST /api/search` with menus and text prompts (control logic in `scripts/search-client.mjs`). Takes the server URL as argument (default `http://localhost:3000`) and `--locale` (else `NUXT_PUBLIC_DEFAULT_LOCALE`, else `en-US`). Start it with `pnpm search:cli`; the backend must already run. |
+| `scripts/parser-eval.mjs` | Live parser evaluation: sends the synthetic cases in `tests/fixtures/parser-eval-cases.json` to the configured model and reports PASSED, FAILED or BLOCKED. Options `--repeat N`, `--report FILE`, `--cases FILE`. Not part of `pnpm test`.                                                                                    |
 
 ```bash
 node --env-file=.env scripts/parser-eval.mjs --repeat 3 --report parser-eval-report.json
