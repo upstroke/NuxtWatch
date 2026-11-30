@@ -5,6 +5,7 @@ import { createError, defineEventHandler } from 'h3';
 export function createNuxtHandlerMocks() {
   const fetchMock = vi.fn();
   const runtimeConfigMock = vi.fn().mockReturnValue({
+    public: { defaultLocale: 'en-US' },
     tmdb: {
       apiReadAccessToken: 'synthetic-test-token',
       baseUrl: 'https://api.themoviedb.org/3',

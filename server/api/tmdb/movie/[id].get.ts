@@ -5,6 +5,7 @@ import { createTmdbDetailService } from '@server/services/tmdb/detail';
 import { createTmdbError } from '@server/services/tmdb/errors';
 import { sendTmdbError } from '@server/utils/tmdb-errors';
 import { getTmdbConfig } from '@server/utils/tmdb';
+import { getDefaultLocale } from '@server/utils/locale';
 
 /** Handles a request for Movie details. */
 export default defineEventHandler(
@@ -17,8 +18,10 @@ export default defineEventHandler(
     }
 
     const config = getTmdbConfig(event);
-    const http = createTmdbHttpClient(config, (url, options): Promise<unknown> =>
-      $fetch<unknown>(url, { ...options, redirect: 'error' }),
+    const http = createTmdbHttpClient(
+      config,
+      (url, options): Promise<unknown> => $fetch<unknown>(url, { ...options, redirect: 'error' }),
+      getDefaultLocale(event),
     );
 
     try {
