@@ -19,7 +19,7 @@ Version 0.1.0. Implemented: the shared title search through `POST /api/search` a
 - Texts come from `src/lib/i18n/messages.json` (server and browser) and `scripts/i18n/cli.json` (terminal client), each with `en-US` and `de-DE`. `POST /api/search` accepts an optional `locale`; otherwise `NUXT_PUBLIC_DEFAULT_LOCALE` applies. The locale is sent to TMDb as `language`.
 - The parser evaluation script measures the configured model against synthetic cases (see [Scripts](#scripts)).
 
-The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [locale and message catalogs](docs/verification/2026-11-30-locale-catalogs.md); all logs are in [docs/verification](docs/verification/).
+The search-foundation task (parser evaluation, instructions, generation settings, reason codes, locale and message catalogs) is complete; the LLM API key is deferred to the [TODO](#todo). Latest verification log: [search foundation](docs/verification/2026-11-30-search-foundation.md); all logs are in [docs/verification](docs/verification/).
 
 ## Known issues
 
