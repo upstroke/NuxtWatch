@@ -1,0 +1,30 @@
+{
+  "locales": {
+    "en-US": {
+      "languageShortCode": "EN",
+      "clarification": {
+        "titleRequired": "Which title would you like to search for?",
+        "mediaTypeRequiredForYear": "A title search with a year needs a choice between movie and TV show. Would you like to search for a movie or a TV show?"
+      },
+      "unsupported": {
+        "year_range": "I can only search for a single year, not a range of years.",
+        "people": "I can't search for people.",
+        "unsupported_criterion": "I can't search for this condition. Supported are a title, movie or TV show, and a single year.",
+        "other": "I can't run this request as a movie or TV show search."
+      }
+    },
+    "de-DE": {
+      "languageShortCode": "DE",
+      "clarification": {
+        "titleRequired": "Welchen Titel möchtest du suchen?",
+        "mediaTypeRequiredForYear": "Bei einer Titelsuche mit Jahresangabe musst du zwischen Film und Serie wählen. Möchtest du nach einem Film oder einer Serie suchen?"
+      },
+      "unsupported": {
+        "year_range": "Ich kann nur nach einem einzelnen Jahr suchen, nicht nach einem Zeitraum.",
+        "people": "Nach Personen kann ich nicht suchen.",
+        "unsupported_criterion": "Diese Bedingung kann ich nicht suchen. Möglich sind ein Titel, Film oder Serie und ein einzelnes Jahr.",
+        "other": "Diese Anfrage kann ich nicht als Film- oder Seriensuche ausführen."
+      }
+    }
+  }
+}

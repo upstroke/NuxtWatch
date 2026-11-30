@@ -4,19 +4,33 @@ import type {
   SearchQuestion,
   SearchClarifyRequest,
   SearchExecuteRequest,
+  UnsupportedReason,
 } from '@lib/schemas/search';
+import { getMessages } from '@lib/i18n/locale';
+import type { Locale, Messages } from '@lib/i18n/locale';
 import type { TmdbHttpClient } from '../tmdb/http';
 import { searchTitles } from '../tmdb/title-search';
 import { parseSearchProposal } from './llm';
 import type { ClarificationTurn, LlmConfig, ParserInput } from './llm';
 import { evaluateSearchPaths } from './matrix';
-import { searchTexts } from './texts';
 
 type SearchDecision =
   | {
       status: 'needs_clarification';
       field: 'title';
       message: string;
+      source: 'application';
+    }
+  | {
+      status: 'needs_clarification';
+      message: string;
+      source: 'llm';
+    }
+  | {
+      status: 'unsupported';
+      reason: UnsupportedReason;
+      message: string;
+      source: 'application';
     }
   | {
       status: 'needs_clarification';
@@ -29,11 +43,9 @@ type SearchDecision =
       criteria: SearchCriteria & { title: string };
     };
 
-type Proposal = Awaited<ReturnType<typeof parseSearchProposal>>;
-
 type SearchOutcome = {
   criteria: SearchCriteria;
-  decision: SearchDecision | Exclude<Proposal, { status: 'ready' }>;
+  decision: SearchDecision;
 };
 
 type SearchExecution = {
@@ -62,7 +74,7 @@ type IsCurrent = () => boolean;
 type CreateId = () => string;
 
 /** Determines whether the criteria cover a supported path or require clarification. */
-function decideSearch(criteria: SearchCriteria): SearchDecision {
+function decideSearch(criteria: SearchCriteria, texts: Messages): SearchDecision {
   const evaluations = evaluateSearchPaths(criteria);
   const title = criteria.title?.trim();
 
@@ -70,7 +82,8 @@ function decideSearch(criteria: SearchCriteria): SearchDecision {
     return {
       status: 'needs_clarification',
       field: 'title',
-      message: searchTexts.clarification.titleRequired,
+      message: texts.clarification.titleRequired,
+      source: 'application',
     };
   }
 
@@ -90,12 +103,31 @@ function decideSearch(criteria: SearchCriteria): SearchDecision {
 }
 
 /** Validated proposals only change a copy, never the active session directly. */
-async function interpretSearch(config: LlmConfig, input: ParserInput): Promise<SearchOutcome> {
+async function interpretSearch(
+  config: LlmConfig,
+  input: ParserInput,
+  texts: Messages,
+): Promise<SearchOutcome> {
   const proposal = await parseSearchProposal(config, input);
   const criteria = { ...input.currentFilters };
 
-  if (proposal.status !== 'ready') {
-    return { criteria, decision: proposal };
+  // Model text is kept only for its own questions; refusals are rendered from the catalog.
+  if (proposal.status === 'unsupported') {
+    return {
+      criteria,
+      decision: {
+        status: 'unsupported',
+        reason: proposal.reason,
+        message: texts.unsupported[proposal.reason],
+        source: 'application',
+      },
+    };
+  }
+  if (proposal.status === 'needs_clarification') {
+    return {
+      criteria,
+      decision: { status: 'needs_clarification', message: proposal.message, source: 'llm' },
+    };
   }
 
   for (const change of proposal.changes ?? []) {
@@ -113,7 +145,7 @@ async function interpretSearch(config: LlmConfig, input: ParserInput): Promise<S
     }
   }
 
-  return { criteria, decision: decideSearch(criteria) };
+  return { criteria, decision: decideSearch(criteria, texts) };
 }
 
 /** Replaces the active request while preserving the session's accepted criteria. */
@@ -139,6 +171,7 @@ function bindQuestion(
   request: SearchRequest,
   decision: SearchOutcome['decision'],
   createId: CreateId,
+  texts: Messages,
 ): SearchQuestion | undefined {
   if (decision.status !== 'needs_clarification') return undefined;
 
@@ -153,7 +186,7 @@ function bindQuestion(
       ...binding,
       kind: 'select_media_type',
       field: 'mediaType',
-      message: searchTexts.clarification.mediaTypeRequiredForYear,
+      message: texts.clarification.mediaTypeRequiredForYear,
       options: [...decision.options],
     };
   }
@@ -161,7 +194,7 @@ function bindQuestion(
   return {
     ...binding,
     kind: 'free_text',
-    source: 'field' in decision ? 'application' : 'llm',
+    source: decision.source,
     message: decision.message,
   };
 }
@@ -194,11 +227,12 @@ function commitOutcome(
   request: SearchRequest,
   outcome: SearchOutcome,
   createId: CreateId,
+  texts: Messages,
 ): void {
   state.criteria = { ...outcome.criteria };
   request.decision = outcome.decision;
   request.revision += 1;
-  request.question = bindQuestion(request, outcome.decision, createId);
+  request.question = bindQuestion(request, outcome.decision, createId, texts);
 
   if (!request.question) {
     request.originalUserText = '';
@@ -223,7 +257,9 @@ export function clarifySearch(
   state: SearchState,
   input: SearchClarifyRequest,
   isCurrent: IsCurrent,
+  locale: Locale,
 ) {
+  const texts = getMessages(locale);
   if (!matchesQuestion(state, input, isCurrent)) {
     return {
       status: 'rejected' as const,
@@ -258,8 +294,9 @@ export function clarifySearch(
   commitOutcome(
     state,
     request,
-    { criteria, decision: decideSearch(criteria) },
+    { criteria, decision: decideSearch(criteria, texts) },
     () => question.questionId,
+    texts,
   );
 
   return clarificationResponse(state, request);
@@ -272,7 +309,9 @@ export async function clarifySearchText(
   config: LlmConfig,
   isCurrent: IsCurrent,
   createId: CreateId,
+  locale: Locale,
 ) {
+  const texts = getMessages(locale);
   if (!matchesQuestion(state, input, isCurrent) || input.answer.type !== 'text') {
     return {
       status: 'rejected' as const,
@@ -295,15 +334,19 @@ export async function clarifySearchText(
   request.clarifying = true;
 
   try {
-    const outcome = await interpretSearch(config, {
-      currentFilters: { ...state.criteria },
-      userText: answer,
-      clarification: {
-        originalUserText: request.originalUserText,
-        turns: request.turns.map((turn) => ({ ...turn })),
-        question: questionText(question),
+    const outcome = await interpretSearch(
+      config,
+      {
+        currentFilters: { ...state.criteria },
+        userText: answer,
+        clarification: {
+          originalUserText: request.originalUserText,
+          turns: request.turns.map((turn) => ({ ...turn })),
+          question: questionText(question),
+        },
       },
-    });
+      texts,
+    );
 
     if (!active()) {
       return {
@@ -317,7 +360,7 @@ export async function clarifySearchText(
       answer,
     });
 
-    commitOutcome(state, request, outcome, createId);
+    commitOutcome(state, request, outcome, createId, texts);
     return clarificationResponse(state, request);
   } catch (error) {
     if (!active()) {
@@ -339,6 +382,7 @@ async function executeCurrentRequest(
   request: SearchRequest,
   http: SearchHttpClient,
   isSessionCurrent: IsCurrent,
+  texts: Messages,
 ) {
   const revision = request.revision;
 
@@ -374,7 +418,7 @@ async function executeCurrentRequest(
     };
   }
 
-  const decision = decideSearch(criteria);
+  const decision = decideSearch(criteria, texts);
 
   if (decision.status !== 'ready') {
     return {
@@ -426,6 +470,7 @@ export async function executeSearch(
   input: SearchExecuteRequest,
   http: SearchHttpClient,
   isSessionCurrent: IsCurrent,
+  locale: Locale,
 ) {
   const request = state.currentRequest;
 
@@ -441,7 +486,7 @@ export async function executeSearch(
     };
   }
 
-  return executeCurrentRequest(state, request, http, isSessionCurrent);
+  return executeCurrentRequest(state, request, http, isSessionCurrent, getMessages(locale));
 }
 
 /** A new explicit submission may execute immediately when no question remains. */
@@ -453,7 +498,9 @@ export async function submitForSession(
   http: SearchHttpClient,
   isSessionCurrent: IsCurrent,
   createQuestionId: CreateId,
+  locale: Locale,
 ) {
+  const texts = getMessages(locale);
   const request = openSearchRequest(state, requestId, userText);
 
   /** Prevents a superseded submission from accepting interpretation results. */
@@ -462,10 +509,14 @@ export async function submitForSession(
   let outcome: SearchOutcome;
 
   try {
-    outcome = await interpretSearch(config, {
-      currentFilters: { ...state.criteria },
-      userText,
-    });
+    outcome = await interpretSearch(
+      config,
+      {
+        currentFilters: { ...state.criteria },
+        userText,
+      },
+      texts,
+    );
   } catch (error) {
     if (!active()) return { status: 'superseded' as const };
     throw error;
@@ -480,7 +531,7 @@ export async function submitForSession(
     state.criteria.year !== criteria.year;
 
   if (changed || outcome.decision.status === 'needs_clarification') {
-    commitOutcome(state, request, outcome, createQuestionId);
+    commitOutcome(state, request, outcome, createQuestionId, texts);
   } else {
     request.decision = outcome.decision;
   }
@@ -498,5 +549,5 @@ export async function submitForSession(
   request.originalUserText = '';
   request.turns = [];
 
-  return executeCurrentRequest(state, request, http, isSessionCurrent);
+  return executeCurrentRequest(state, request, http, isSessionCurrent, texts);
 }

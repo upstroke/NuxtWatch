@@ -1,0 +1,82 @@
+{
+  "locales": {
+    "en-US": {
+      "languageShortCode": "EN",
+      "fallbacks": {
+        "missingDate": "—"
+      },
+      "labels": {
+        "criteria": "Server criteria:",
+        "notExecuted": "Not executed. Server decision:",
+        "columns": { "title": "Title", "mediaType": "Type", "date": "Date", "id": "TMDb ID" },
+        "mediaTypes": { "movie": "Movie", "tv": "TV show" },
+        "prompts": { "answer": "Answer> ", "search": "Search> " }
+      },
+      "messages": {
+        "connected": "Searching via {endpoint}",
+        "commands": "Commands: /reset, /execute, /submit TEXT, /exit. For choice questions: /select NUMBER.",
+        "inputHelp": "With an open question, plain text is a clarify answer; otherwise a new submit.",
+        "invalidServerUrl": "Expected an HTTP(S) server URL without embedded credentials.",
+        "unsupportedLocale": "Unsupported locale: {locale}. Available: {locales}.",
+        "executionUnavailable": "No confirmed executable clarification available.",
+        "selectionRequired": "Please choose an offered option with /select NUMBER.",
+        "unknownCommand": "Unknown command.",
+        "httpFailure": "HTTP {status}: request failed. No automatic follow-up call.",
+        "bindingUnavailable": "Binding no longer usable. Use /reset or /submit TEXT.",
+        "unexpectedResponse": "Unexpected response; use /reset or /submit TEXT.",
+        "reset": "New server-side search context started.",
+        "selection": "{number}: {label} (/select {number})",
+        "freeTextHelp": "Free answer text is interpreted by the LLM.",
+        "question": "Question ({source}): {message}",
+        "notice": "Notice ({source}): {message}",
+        "executeHelp": "Criteria confirmed. Use /execute to search explicitly.",
+        "noFollowUp": "No automatic follow-up call.",
+        "requestFailure": "Request or response failed. Server state unclear; no automatic retry. Use /reset or /submit TEXT.",
+        "startupFailure": "CLI could not be started.",
+        "noResults": "Search succeeded: no titles shown on the first result page.",
+        "resultCount": "Search succeeded: {count} titles shown from the first result page.",
+        "totalCount": "{count} titles found in total.",
+        "totalUnavailable": "Total count currently unavailable."
+      }
+    },
+    "de-DE": {
+      "languageShortCode": "DE",
+      "fallbacks": {
+        "missingDate": "—"
+      },
+      "labels": {
+        "criteria": "Server-Kriterien:",
+        "notExecuted": "Nicht ausgeführt. Serverentscheidung:",
+        "columns": { "title": "Titel", "mediaType": "Typ", "date": "Datum", "id": "TMDb-ID" },
+        "mediaTypes": { "movie": "Film", "tv": "Serie" },
+        "prompts": { "answer": "Antwort> ", "search": "Suche> " }
+      },
+      "messages": {
+        "connected": "Suche über {endpoint}",
+        "commands": "Befehle: /reset, /execute, /submit TEXT, /exit. Bei Auswahlfragen: /select NUMMER.",
+        "inputHelp": "Bei offener Frage ist normaler Text eine clarify-Antwort; sonst ein neuer submit.",
+        "invalidServerUrl": "Erwartet wird eine HTTP(S)-Server-URL ohne eingebettete Zugangsdaten.",
+        "unsupportedLocale": "Nicht unterstützte Sprache: {locale}. Verfügbar: {locales}.",
+        "executionUnavailable": "Keine bestätigte ausführbare Klärung vorhanden.",
+        "selectionRequired": "Bitte eine angebotene Auswahl mit /select NUMMER wählen.",
+        "unknownCommand": "Unbekannter Befehl.",
+        "httpFailure": "HTTP {status}: Anfrage fehlgeschlagen. Kein automatischer Folgeaufruf.",
+        "bindingUnavailable": "Bindung nicht mehr nutzbar. /reset oder /submit TEXT verwenden.",
+        "unexpectedResponse": "Unerwartete Antwort; /reset oder /submit TEXT verwenden.",
+        "reset": "Neuer serverseitiger Suchkontext begonnen.",
+        "selection": "{number}: {label} (/select {number})",
+        "freeTextHelp": "Freier Antworttext wird vom LLM interpretiert.",
+        "question": "Frage ({source}): {message}",
+        "notice": "Hinweis ({source}): {message}",
+        "executeHelp": "Kriterien bestätigt. Mit /execute ausdrücklich suchen.",
+        "noFollowUp": "Kein automatischer Folgeaufruf.",
+        "requestFailure": "Anfrage oder Antwort fehlgeschlagen. Serverstand unklar; keine automatische Wiederholung. /reset oder /submit TEXT verwenden.",
+        "startupFailure": "CLI konnte nicht gestartet werden.",
+        "noResults": "Suche erfolgreich: keine Titel auf der ersten Ergebnisseite angezeigt.",
+        "resultCount": "Suche erfolgreich: {count} Titel aus der ersten Ergebnisseite angezeigt.",
+        "totalCount": "{count} Titel insgesamt gefunden.",
+        "totalUnavailable": "Gesamtzahl derzeit nicht verfügbar."
+      }
+    }
+  }
+}

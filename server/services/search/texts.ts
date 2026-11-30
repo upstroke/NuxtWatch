@@ -1,10 +1,9 @@
-/** Central application wording; free model messages are not catalog entries. */
+/**
+ * Technical HTTP and session status messages, English in every locale. User-facing texts are in
+ * `src/lib/i18n/messages.json`; free model messages are not catalog entries.
+ */
+
 export const searchTexts = {
-  clarification: {
-    titleRequired: 'Welchen Titel möchtest du suchen?',
-    mediaTypeRequiredForYear:
-      'Bei einer Titelsuche mit Jahresangabe musst du zwischen Film und Serie wählen. Möchtest du nach einem Film oder einer Serie suchen?',
-  },
   http: {
     invalidResponse: 'Invalid search response',
     processingFailed: 'Search processing failed',

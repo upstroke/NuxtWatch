@@ -7,7 +7,14 @@ import {
   submitForSession,
 } from '@server/services/search/flow';
 import type { SearchState } from '@server/services/search/flow';
-import type { SearchClarifyRequest, SearchCriteria, SearchProposal } from '@lib/schemas/search';
+import { getMessages } from '@lib/i18n/locale';
+import type { Locale } from '@lib/i18n/locale';
+import type {
+  SearchClarifyRequest,
+  SearchCriteria,
+  SearchProposal,
+  UnsupportedReason,
+} from '@lib/schemas/search';
 
 const model = vi.hoisted(() => ({
   generate: vi.fn<(...args: unknown[]) => Promise<{ text: string }>>(),
@@ -17,7 +24,7 @@ vi.mock('ai', () => ({ generateText: model.generate }));
 const config = { provider: 'test', baseUrl: 'http://localhost:1234/v1', model: 'test' };
 
 /** Creates independent application state and an injected provider transport. */
-function setup(criteria: SearchCriteria = { mediaType: 'all' }) {
+function setup(criteria: SearchCriteria = { mediaType: 'all' }, locale: Locale = 'en-US') {
   const state: SearchState = { criteria };
   const http = {
     get: vi
@@ -33,6 +40,7 @@ function setup(criteria: SearchCriteria = { mediaType: 'all' }) {
     http,
     isCurrent,
     createId,
+    locale,
     invalidate() {
       active = false;
     },
@@ -46,6 +54,7 @@ function setup(criteria: SearchCriteria = { mediaType: 'all' }) {
         http,
         isCurrent,
         createId,
+        locale,
       );
     },
   };
@@ -77,7 +86,7 @@ async function openMediaQuestion(h: ReturnType<typeof setup>) {
 /** Prepares an executable request through the public clarification transition. */
 async function prepare(h: ReturnType<typeof setup>) {
   const opened = await openMediaQuestion(h);
-  const result = clarifySearch(h.state, opened.answer, h.isCurrent);
+  const result = clarifySearch(h.state, opened.answer, h.isCurrent, h.locale);
   if (result.status !== 'clarified') throw new Error('Expected successful clarification');
   return {
     action: 'execute',
@@ -121,6 +130,21 @@ describe('Shared search criteria and decisions', () => {
       question: { kind: 'free_text', source: 'application', message: expect.any(String) },
     });
     expect(h.http.get).not.toHaveBeenCalled();
+  });
+
+  // Branch coverage: application questions and notices come from the request locale's catalog.
+  it('renders application texts in the requested locale', async () => {
+    const h = setup({ mediaType: 'all' }, 'de-DE');
+    const texts = getMessages('de-DE');
+    expect(await h.submit({ status: 'ready', changes: [] })).toMatchObject({
+      question: { source: 'application', message: texts.clarification.titleRequired },
+    });
+    expect(await h.submit({ status: 'unsupported', reason: 'people' })).toMatchObject({
+      decision: { message: texts.unsupported.people, source: 'application' },
+    });
+    expect(texts.clarification.titleRequired).not.toBe(
+      getMessages('en-US').clarification.titleRequired,
+    );
   });
 
   // Statement coverage: requested title/year changes preserve the confirmed media restriction.
@@ -169,21 +193,43 @@ describe('Shared search criteria and decisions', () => {
     expect(h.http.get).not.toHaveBeenCalled();
   });
 
-  // Branch coverage: model clarification or refusal cannot silently apply a supported subset.
-  it.each(['needs_clarification', 'unsupported'] satisfies (
-    'needs_clarification' | 'unsupported'
-  )[])('keeps criteria unchanged for model decision %s', async (status) => {
+  // Branch coverage: a model question keeps criteria unchanged and is marked as model text.
+  it('binds a model question as llm text without applying criteria', async () => {
     const original: SearchCriteria = { title: 'Original Film', mediaType: 'movie', year: 2021 };
     const h = setup(original);
-    const result = await h.submit({ status, message: 'Synthetic explanation' });
+    const result = await h.submit({ status: 'needs_clarification', message: 'Synthetic question' });
     expect(result).toMatchObject({
       status: 'not_executed',
-      decision: { status, message: 'Synthetic explanation' },
+      decision: { status: 'needs_clarification', message: 'Synthetic question', source: 'llm' },
+      question: { kind: 'free_text', source: 'llm', message: 'Synthetic question' },
       criteria: original,
     });
     expect(h.state.criteria).toEqual(original);
     expect(h.http.get).not.toHaveBeenCalled();
   });
+
+  // Branch coverage: each unsupported reason is rendered from the catalog as application text.
+  it.each(['year_range', 'people', 'unsupported_criterion', 'other'] satisfies UnsupportedReason[])(
+    'renders unsupported reason %s from the catalog without applying criteria',
+    async (reason) => {
+      const original: SearchCriteria = { title: 'Original Film', mediaType: 'movie', year: 2021 };
+      const h = setup(original);
+      const result = await h.submit({ status: 'unsupported', reason });
+      expect(result).toMatchObject({
+        status: 'not_executed',
+        decision: {
+          status: 'unsupported',
+          reason,
+          message: getMessages('en-US').unsupported[reason],
+          source: 'application',
+        },
+        criteria: original,
+      });
+      expect(result).not.toHaveProperty('question');
+      expect(h.state.criteria).toEqual(original);
+      expect(h.http.get).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('Bound clarification and execution', () => {
@@ -210,12 +256,14 @@ describe('Bound clarification and execution', () => {
           },
           h.http,
           h.isCurrent,
+          h.locale,
         ),
       ).toMatchObject({ status: 'rejected' });
       const clarified = clarifySearch(
         h.state,
         { ...opened.answer, answer: { type: 'selection', value: mediaType } },
         h.isCurrent,
+        h.locale,
       );
       if (clarified.status !== 'clarified') throw new Error('Expected successful clarification');
       expect(clarified.criteria).toEqual({ title: 'Synthetic Film', mediaType, year: 2021 });
@@ -230,6 +278,7 @@ describe('Bound clarification and execution', () => {
           { action: 'execute', requestId: clarified.requestId, revision: clarified.revision },
           h.http,
           h.isCurrent,
+          h.locale,
         ),
       ).toMatchObject({
         status: 'completed',
@@ -246,13 +295,13 @@ describe('Bound clarification and execution', () => {
     const opened = await openMediaQuestion(h);
     const before = structuredClone(h.state);
     expect(
-      clarifySearch(h.state, { ...opened.answer, questionId: 'wrong' }, h.isCurrent),
+      clarifySearch(h.state, { ...opened.answer, questionId: 'wrong' }, h.isCurrent, h.locale),
     ).toMatchObject({ status: 'rejected' });
     expect(h.state).toEqual(before);
-    const clarified = clarifySearch(h.state, opened.answer, h.isCurrent);
+    const clarified = clarifySearch(h.state, opened.answer, h.isCurrent, h.locale);
     expect(clarified.status).toBe('clarified');
     const after = structuredClone(h.state);
-    expect(clarifySearch(h.state, opened.answer, h.isCurrent)).toMatchObject({
+    expect(clarifySearch(h.state, opened.answer, h.isCurrent, h.locale)).toMatchObject({
       status: 'rejected',
     });
     expect(h.state).toEqual(after);
@@ -279,6 +328,7 @@ describe('Bound clarification and execution', () => {
       config,
       h.isCurrent,
       h.createId,
+      h.locale,
     );
     expect(result).toMatchObject({
       status: 'clarified',
@@ -299,7 +349,7 @@ describe('Bound clarification and execution', () => {
     });
     expect(current).toMatchObject({ status: 'completed', criteria: { mediaType: 'movie' } });
     expect(h.http.get).toHaveBeenCalledTimes(1);
-    expect(await executeSearch(h.state, old, h.http, h.isCurrent)).toMatchObject({
+    expect(await executeSearch(h.state, old, h.http, h.isCurrent, h.locale)).toMatchObject({
       status: 'rejected',
       reason: 'stale_execution',
     });
@@ -311,7 +361,7 @@ describe('Bound clarification and execution', () => {
     const h = setup();
     const body = await prepare(h);
     h.invalidate();
-    expect(await executeSearch(h.state, body, h.http, h.isCurrent)).toMatchObject({
+    expect(await executeSearch(h.state, body, h.http, h.isCurrent, h.locale)).toMatchObject({
       status: 'rejected',
       reason: 'stale_execution',
     });
@@ -328,10 +378,10 @@ describe('Bound clarification and execution', () => {
     });
     if (!release) throw new Error('Provider response gate was not initialized');
     h.http.get.mockReturnValueOnce(pending);
-    const first = executeSearch(h.state, body, h.http, h.isCurrent);
+    const first = executeSearch(h.state, body, h.http, h.isCurrent, h.locale);
     try {
       expect(h.http.get).toHaveBeenCalledTimes(1);
-      expect(await executeSearch(h.state, body, h.http, h.isCurrent)).toMatchObject({
+      expect(await executeSearch(h.state, body, h.http, h.isCurrent, h.locale)).toMatchObject({
         status: 'rejected',
         reason: 'execution_already_reserved',
       });
@@ -340,7 +390,7 @@ describe('Bound clarification and execution', () => {
       release({ results: [], total_results: 0 });
     }
     expect(await first).toMatchObject({ status: 'completed' });
-    expect(await executeSearch(h.state, body, h.http, h.isCurrent)).toMatchObject({
+    expect(await executeSearch(h.state, body, h.http, h.isCurrent, h.locale)).toMatchObject({
       status: 'rejected',
       reason: 'execution_already_reserved',
     });
@@ -355,10 +405,10 @@ describe('Bound clarification and execution', () => {
     const before = structuredClone(h.state.criteria);
     const failure = new Error('Synthetic provider failure');
     h.http.get.mockRejectedValueOnce(failure);
-    await expect(executeSearch(h.state, body, h.http, h.isCurrent)).rejects.toBe(failure);
+    await expect(executeSearch(h.state, body, h.http, h.isCurrent, h.locale)).rejects.toBe(failure);
     expect(h.http.get).toHaveBeenCalledTimes(1);
     expect(h.state.criteria).toEqual(before);
-    expect(await executeSearch(h.state, body, h.http, h.isCurrent)).toMatchObject({
+    expect(await executeSearch(h.state, body, h.http, h.isCurrent, h.locale)).toMatchObject({
       status: 'completed',
       criteria: before,
     });

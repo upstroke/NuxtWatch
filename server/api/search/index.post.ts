@@ -13,6 +13,7 @@ import { createTmdbHttpClient } from '@server/services/tmdb/http';
 import { isTmdbError, toTmdbHttpError } from '@server/services/tmdb/errors';
 import { getTmdbConfig } from '@server/utils/tmdb';
 import { getSearchSession } from '@server/utils/search-session';
+import { getDefaultLocale } from '@server/utils/locale';
 
 /** Validates outgoing search data and rejects violations of the public response contract. */
 function parseSearchResponse(value: unknown) {
@@ -50,6 +51,16 @@ export default defineEventHandler(async (event) => {
   if (request.data.action === 'reset')
     return parseSearchResponse({ status: 'reset', criteria: session.criteria });
 
+  let locale;
+  try {
+    locale = request.data.locale ?? getDefaultLocale(event);
+  } catch {
+    throw createError({
+      statusCode: 503,
+      statusMessage: searchTexts.http.configurationUnavailable,
+    });
+  }
+
   /** Validates model configuration only for actions that require language interpretation. */
   const getLlm = () => {
     const config = LlmRuntimeConfigSchema.safeParse(useRuntimeConfig(event).llm);
@@ -67,8 +78,8 @@ export default defineEventHandler(async (event) => {
     let result: Awaited<ReturnType<typeof clarifySearchText>> | ReturnType<typeof clarifySearch>;
     try {
       result = llm
-        ? await clarifySearchText(session, input, llm, context.isCurrent, randomUUID)
-        : clarifySearch(session, input, context.isCurrent);
+        ? await clarifySearchText(session, input, llm, context.isCurrent, randomUUID, locale)
+        : clarifySearch(session, input, context.isCurrent, locale);
     } catch (error) {
       throwSearchHttpError(error);
     }
@@ -89,14 +100,16 @@ export default defineEventHandler(async (event) => {
       statusMessage: searchTexts.http.configurationUnavailable,
     });
   }
-  const http = createTmdbHttpClient(tmdb, (url, options): Promise<unknown> =>
-    $fetch<unknown>(url, { ...options, redirect: 'error' }),
+  const http = createTmdbHttpClient(
+    tmdb,
+    (url, options): Promise<unknown> => $fetch<unknown>(url, { ...options, redirect: 'error' }),
+    locale,
   );
   if (request.data.action === 'execute') {
     context.touch();
     let result: Awaited<ReturnType<typeof executeSearch>>;
     try {
-      result = await executeSearch(session, request.data, http, context.isCurrent);
+      result = await executeSearch(session, request.data, http, context.isCurrent, locale);
     } catch (error) {
       throwSearchHttpError(error);
     }
@@ -116,6 +129,7 @@ export default defineEventHandler(async (event) => {
       http,
       context.isCurrent,
       randomUUID,
+      locale,
     );
   } catch (error) {
     throwSearchHttpError(error);
