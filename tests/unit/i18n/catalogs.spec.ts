@@ -1,7 +1,7 @@
 /** Checks message catalogs and placeholder filling shared by server, browser and terminal client. */
 import { describe, expect, it } from 'vitest';
-import messages from '@lib/i18n/messages.json';
-import cliText from '../../../scripts/i18n/cli.json';
+import messages from '@lib/i18n/messages.json' with { type: 'json' };
+import cliText from '../../../scripts/i18n/cli.json' with { type: 'json' };
 import { formatMessage, messagePlaceholders } from '@lib/i18n/format';
 import { isLocale, supportedLocales } from '@lib/i18n/locale';
 

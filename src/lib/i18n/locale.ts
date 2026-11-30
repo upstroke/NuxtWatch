@@ -2,7 +2,7 @@
  * Supported locales and catalog lookup for server and browser texts. Locale codes are TMDb
  * `language` values and are sent to TMDb unchanged. The terminal client has its own catalog.
  */
-import messages from './messages.json';
+import messages from './messages.json' with { type: 'json' };
 
 const catalogs = messages.locales;
 
