@@ -11,7 +11,7 @@ Branch `refactor/search-foundation`. Prepares shared search for descriptive crit
 - Locale: `NUXT_PUBLIC_DEFAULT_LOCALE` (default `en-US`) is the default locale; a request may name its own locale (later set by a language switcher). Locale codes are TMDb `language` values and are sent unchanged. Application texts use the locale; model clarification messages use the user's language.
 - Texts: one message file for server and browser (`src/lib/i18n/messages.json`) and one for the terminal client (`scripts/i18n/cli.json`), each holding all locales with identical keys. No silent fallback to another language: an unknown request locale is rejected, an invalid default locale is a configuration error, missing keys are caught by a structural test. A `fallbacks` group holds display texts for missing data. Technical HTTP status messages stay English and outside the catalog.
 - `unsupported` returns a reason code instead of free text. Codes: `year_range`, `people`, `unsupported_criterion`, `other`. The application renders the text from the catalog; `other` shows a generic text.
-- `NUXT_LLM_API_KEY` is read and sent when set.
+- `NUXT_LLM_API_KEY` is deferred to the end of the project (README TODO); local development uses LM Studio without a key.
 
 ## Tasks
 
@@ -47,9 +47,7 @@ Acceptance: fenced output is accepted; malformed or schema-invalid output remain
 
 ### F5 — LLM API key
 
-Add `NUXT_LLM_API_KEY` to `runtimeConfig.llm`, the runtime schema and the client.
-
-Acceptance: a configured key is sent as bearer token; without a key, behavior is unchanged. Key never logged or exposed to the client.
+Deferred until the project is otherwise complete; moved to the [README TODO](../../../README.md#todo) with the agreed design. Not part of this task.
 
 ### F6 — Locale and message catalogs
 

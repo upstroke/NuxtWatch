@@ -23,7 +23,7 @@ The search-foundation task is in progress: see the [task file](docs/tasks/search
 
 ## Known issues
 
-- `NUXT_LLM_API_KEY` is not read: it is missing from `runtimeConfig.llm`, the runtime schema and the LLM client. Only model servers without authentication work.
+- `NUXT_LLM_API_KEY` is not read: it is missing from `runtimeConfig.llm`, the runtime schema and the LLM client. Only model servers without authentication work. See [TODO](#todo).
 - The model answer is parsed with `JSON.parse` on free text. Output truncated by the 256-token limit or otherwise malformed causes a 502; there is no structured output mode and no retry.
 - With reasoning enabled, local reasoning models (for example Gemma 4 in LM Studio) can spend all 256 output tokens on reasoning and return no proposal. Set `NUXT_LLM_REASONING=none` and switch reasoning off in the model server.
 - The choice between `unsupported_criterion` and `other` is not stable: a request about a streaming service returned `other`, although the definition assigns it to `unsupported_criterion`.
@@ -32,10 +32,20 @@ The search-foundation task is in progress: see the [task file](docs/tasks/search
 
 ## Next steps
 
-- Finish the search-foundation task: F5 (LLM API key), F8 (completion). See the [task file](docs/tasks/search-foundation/README.md).
+- Finish the search-foundation task: F8 (completion). See the [task file](docs/tasks/search-foundation/README.md).
 - Keyword resolution experiment, Phase A: resolver only, no result search. See the [keyword resolution concept](docs/keyword-resolution-concept.md); all tasks are open.
 - Open architecture points: see the end of the [search concept](docs/search-architecture-concept.md).
 - Web interface with Nuxt UI: not scheduled yet. Design references from the NextWatch spike are below.
+
+## TODO
+
+Deferred until the project is otherwise complete; local development uses LM Studio without a key.
+
+- **LLM API key (`NUXT_LLM_API_KEY`):** add `apiKey` to `runtimeConfig.llm` (server-only, empty default) and to the runtime schema, and pass it to `createOpenAICompatible`, which sends it as `Authorization: Bearer`. An empty key sends no header. Because the base URL is configurable, a configured key requires:
+  - no redirects: the provider gets its own `fetch` with `redirect: 'error'`, as the TMDb client does;
+  - `https` for the base URL, except `http` on loopback (`localhost`, `127.0.0.1`, `[::1]`); otherwise the configuration is invalid (503) and the key is never sent.
+  - The parser evaluation script reads the key too; `.env.example` and this README are updated.
+  - Tests: loopback request with and without key (header present or absent, redirect not followed), schema rules for `https` and loopback, key never in an HTTP error response.
 
 ## Getting started
 
